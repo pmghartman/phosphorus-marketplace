@@ -28,7 +28,7 @@ Dropping a ticket: comment why, move it back to To do, revert its commits.
 
 Each repository releases in trains: pull requests whose checks passed join, the train merges them one at a time, then the server releases and installs, and each ticket is verified. No person and no timer decides when.
 
-1. Join once the checks passed on a branch that has the latest `origin/<default>` merged in: `train` `{ "repo", "action": "join", "pull": n }` (checks still running join it pending). A pull request closing a `human-review` ticket: ask the owner once with your ask tool, showing the evidence, then join with `"approved": true` and `evidence`.
+1. Join once the checks passed on a branch that has the latest `origin/<default>` merged in: `train` `{ "repo", "action": "join", "pull": n, "name": "<three or four words>" }` (checks still running join it pending). The name says what the pull request carries as a person would say it ("Console and Git settings"); the Agents app shows the train by it. A pull request closing a `human-review` ticket: ask the owner once with your ask tool, showing the evidence, then join with `"approved": true` and `evidence`.
 2. Follow it: `train` `{ "repo", "action": "status", "wait": 50, "since": "<last state>" }`, again after each answer, and do what `next` says.
 3. At your turn (`merging`): `git fetch origin && git merge origin/<default>` on the branch, push, run the checks on that head; green: `git` `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }`. Red: `train` `{ "action": "leave", "why" }`, fix, join again later.
 4. The server does the rest: it dispatches the release when every pull request merged, and in the repository the mesh runs it installs the release on every host. A failed release ends the train and its merges go out with the next one; a code failure gets a small `fix/<topic>` pull request.
@@ -38,7 +38,7 @@ Clean up after your merge: `git fetch origin --prune`, delete merged local branc
 
 ## 4. Verify
 
-When the train is `verifying`, check each of your tickets on the mesh (a call, a page, a log line) and post it: `train` `{ "repo", "action": "verified", "evidence": "<what was checked and what it showed>" }`. Each ticket gets `Released in v<version>, on the mesh. <evidence>` and closes to Done. A merge whose agent went quiet: verify it with `"pull": n`.
+When the train is `verifying`, verify before any other work: the train and the Agents app show it waiting on you until you post. Check each of your tickets on the mesh (a call, a page, a log line) and post it: `train` `{ "repo", "action": "verified", "evidence": "<what was checked and what it showed>" }`. Each ticket gets `Released in v<version>, on the mesh. <evidence>` and closes to Done. A merge whose agent went quiet: verify it with `"pull": n`.
 
 A failure the release caused: `train` `verified` with `"ok": false` and what failed; the tickets stay open. Revert the pull request (`git revert -m 1 <merge sha>` on a `fix/<topic>` branch, body `Reverts pull request #<n>`), join with `"revert": true` (reverts go first), then fix forward. Never roll a host back.
 

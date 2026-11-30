@@ -40,6 +40,7 @@ specific and usually say what to write instead.
 | `if let Some(x) = ...` | Narrow with `if x != null { ... }` (x is a plain `T` inside) |
 | `impl Trait for T`, interfaces | No traits/interfaces: generic bounds (`T: Ord`), single struct inheritance with `virtual fn`, and duck-typed generics |
 | `use`, `#include`, `from x import` | `import std.io.fs;` then `fs.readText(...)`; your own `game/world.bi` is `import game.world;` |
+| `var loop = -1;`, `var self = false;`, a variable named `ref`, `view`, `match`, `type`, `in` or `new` | These are keywords and can't name a variable or parameter: pick another name (`lb`, `isSelf`, `kind`) |
 
 ## Commands
 
@@ -560,6 +561,13 @@ fn main() : void ! str {
   tasks whose values aren't results; `select(tasks)` gives the index of the
   first done; `blocking(() => ...)` around blocking C
   calls; `yieldNow()`.
+- A cancelled task unwinds at its next wait (`sleep`, `await`, a `Chan`'s
+  `send`/`recv`, `std.sync` waits such as `Semaphore.acquire`), as a
+  dropped Rust future: the code after the wait never runs, defers and drops
+  do, and the task it awaits is cancelled too. So release with `defer`
+  (`sem.acquire(); defer sem.release();`), not by a call after the work;
+  a `loop { sleep(1.s); poll(); }` ends by itself. `task.cancelled()` says it ended so (awaiting it then panics). Socket
+  waits return `Cancelled` errors instead, for `?` to carry out.
 - An async method that changes its receiver: `await ref conn.read()`.
   `for await msg in server.messages<T>()` consumes a stream.
 - The compiler rejects writes to shared data from a `parallel for` body or
@@ -616,7 +624,7 @@ The prelude (`std.core`) needs no import: `print` `eprint` `printRaw`,
 | `std.io.stdin` | `readLine() : str?`, `lines()`, `readAll()`, `prompt(q)` |
 | `std.time` | `now()` (`.elapsed()`), `unixMillis()`, `Date` `DateTime` `Zone`, RFC 3339, `strftime` |
 | `std.cli` | flag parsing: `Command.new(name, about)`, `boolFlag` `strFlag` `intFlag` `arg`, `parseOs()` |
-| `std.encoding.json` | `json.encode(value)`, `json.decode<T>(text) : T ! JsonError`, `parse(text) : Value` (`v["k"][0].int() ?? 0`) |
+| `std.encoding.json` | `json.encode(value)`, `json.decode<T>(text) : T ! JsonError`, `parse(text) : Value` (`v["k"][0].int() ?? 0`; binding a `Value` copies the tree), `parseDocument(text) : Document` to read big or hot documents flat, no allocation per node (`doc.root().get("k").at(0).int() ?? 0`, `for x in n.items()`, `toValue()`) |
 | `std.encoding.*` | `csv` `toml` `yaml` `hex` `base64` `pem` `der` |
 | `std.net` | messages (`listen`, `connect`, `send`, `messages<T>()`), TCP/UDP streams; `std.net.http` (client `http.get(url)` and `Server`), `std.net.tls`, `std.net.ws`, `std.net.url`, `std.net.ssh`, `std.net.quic`, `std.net.http3` |
 | `std.db.sqlite` | `open(path) : Db ! SqlError`, `db.exec(sql, args...)`, `db.query<T>(sql, args...) : List<T>` (rows into a struct by column name) |

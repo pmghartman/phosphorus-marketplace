@@ -16,7 +16,7 @@ How you split the work (in order, in parallel, with helpers or background tasks)
 
 ## 2. Fix and check
 
-1. Group tickets that touch the same files into one pull request. Each pull request has its own `<kind>/<topic>` branch off an up-to-date default branch (`git.md`, Working copy).
+1. First fetch origin (`git fetch origin --prune`): a new branch starts from `origin/<default>`, a branch in progress merges it in (`git.md`, Working copy). Group tickets that touch the same files into one pull request, each with its own `<kind>/<topic>` branch.
 2. One commit per ticket, ending `Closes #n`. Push when the branch is ready (`git push -u origin <branch>`): every push starts the shared runners.
 3. Run the checks on the mesh: `job_run` `{ "repo", "ref": "<branch>", "command": "<the checks from the repository's rules file>" }`, then `job_list` `{ "job", "wait": 50 }` until it ends; on `failure` read `job_log`, fix, push, run again.
 4. Open the pull request: `git` `POST {r}/pulls` `{ "title", "body", "head", "base" }`, the body one line on the change and one `Closes #n` per ticket. If the forge started checks (`{r}/pulls/{n}` `checks`), wait on them with `git_read` `{r}/actions/runs/{id}?wait=50&status=<last seen>`.
@@ -28,7 +28,7 @@ Dropping a ticket: comment why, move it back to To do, revert its commits.
 
 Each repository releases in trains: pull requests whose checks passed join, the train merges them one at a time, then the server releases and installs, and each ticket is verified. No person and no timer decides when.
 
-1. Join once the checks passed: `train` `{ "repo", "action": "join", "pull": n }` (checks still running join it pending). A pull request closing a `human-review` ticket: ask the owner once with your ask tool, showing the evidence, then join with `"approved": true` and `evidence`.
+1. Join once the checks passed on a branch that has the latest `origin/<default>` merged in: `train` `{ "repo", "action": "join", "pull": n }` (checks still running join it pending). A pull request closing a `human-review` ticket: ask the owner once with your ask tool, showing the evidence, then join with `"approved": true` and `evidence`.
 2. Follow it: `train` `{ "repo", "action": "status", "wait": 50, "since": "<last state>" }`, again after each answer, and do what `next` says.
 3. At your turn (`merging`): `git fetch origin && git merge origin/<default>` on the branch, push, run the checks on that head; green: `git` `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }`. Red: `train` `{ "action": "leave", "why" }`, fix, join again later.
 4. The server does the rest: it dispatches the release when every pull request merged, and in the repository the mesh runs it installs the release on every host. A failed release ends the train and its merges go out with the next one; a code failure gets a small `fix/<topic>` pull request.

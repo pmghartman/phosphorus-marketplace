@@ -57,7 +57,8 @@ A problem or change the user raises about a repository's code, and a problem fou
 
 Branches are `<kind>/<topic>`: kind one of `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`; topic two to six lowercase hyphenated words saying what changes (`fix/update-feed-empty-installers`). Never a session, tool or agent prefix (`claude/`), nor a random or numbered suffix; a branch the user names follows the same rule.
 
-- A checkout whose `origin` is on `git.<domain>`: where `git config user.name` and `user.email` aren't `<user>` and `<user>@git.<domain>`, set them in that repository only. Make each branch off an up-to-date default branch (`git fetch origin && git checkout -B <default> origin/<default> && git checkout -b <branch>`).
+- Before any work, every time: `git fetch origin --prune`. A new branch starts from origin's tip: `git checkout -B <default> origin/<default> && git checkout -b <branch>`. A branch already in progress takes it in before more work: `git merge origin/<default>` (resolve, run the checks). Never start from a local default branch or an old branch without fetching first.
+- A checkout whose `origin` is on `git.<domain>`: where `git config user.name` and `user.email` aren't `<user>` and `<user>@git.<domain>`, set them in that repository only.
 - No checkout here: clone `https://git.<domain>/{owner}/{repo}.git` where you run, or on a mesh host with `terminal_run` `git: true` (git signs in as the user there).
 - Push with `git push -u origin <branch>`; git signs in with the user's own saved login. Never ask for, type or store a password, key or token; a push answering 401 or 403 means this machine has no login for `git.<domain>`: tell the user. Never force push; never delete an unmerged branch unless asked.
 

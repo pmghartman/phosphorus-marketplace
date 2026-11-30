@@ -620,12 +620,12 @@ The prelude (`std.core`) needs no import: `print` `eprint` `printRaw`,
 | `std.os` | `args()`, `env(name) : str?`, `setEnv`, `exit(code)`, `cpuCount()` |
 | `std.os.process` | `run(["git", "status"]) : Output ! ProcessError` (`status.code`, `stdout`, `stderr`), `start` for a `Child` |
 | `std.os.signal`, `std.os.unix`, `std.os.windows`, `std.os.windows.d3d11`/`.dxgi`, `std.os.dbus` | signals, ioctl/TUN, registry/services, Direct3D 11 and DXGI, D-Bus |
-| `std.io.fs` | `readText(path) : str ! IoError`, `read` (bytes), `write(path, text)`, `writeBytes`, `append`, `exists`, `listDir`, `makeDirAll`, `remove`, `removeAll`, `rename`, `stat`, `open` |
+| `std.io.fs` | `readText(path) : str ! IoError`, `read` (bytes), `write(path, text)`, `writeBytes`, `append`, `exists`, `listDir`, `makeDirAll`, `remove`, `removeAll`, `rename`, `stat`, `open` (a `File`: `read` `write` `writeBytes` `seek` `position` `close`) |
 | `std.io.stdin` | `readLine() : str?`, `lines()`, `readAll()`, `prompt(q)` |
 | `std.time` | `now()` (`.elapsed()`), `unixMillis()`, `Date` `DateTime` `Zone`, RFC 3339, `strftime` |
 | `std.cli` | flag parsing: `Command.new(name, about)`, `boolFlag` `strFlag` `intFlag` `arg`, `parseOs()` |
 | `std.encoding.json` | `json.encode(value)`, `json.decode<T>(text) : T ! JsonError`, `parse(text) : Value` (`v["k"][0].int() ?? 0`; binding a `Value` copies the tree), `parseDocument(text) : Document` to read big or hot documents flat, no allocation per node (`doc.root().get("k").at(0).int() ?? 0`, `for x in n.items()`, `toValue()`) |
-| `std.encoding.*` | `csv` `toml` `yaml` `hex` `base64` `pem` `der` |
+| `std.encoding.*` | `csv` `toml` `yaml` `hex` `base64` `pem` `der`; `shape.of<T>()` lists a type's fields, enum variants and element types as its JSON form sees them, with no value needed |
 | `std.net` | messages (`listen`, `connect`, `send`, `messages<T>()`), TCP/UDP streams; `std.net.http` (client `http.get(url)` and `Server`), `std.net.tls`, `std.net.ws`, `std.net.url`, `std.net.ssh`, `std.net.quic`, `std.net.http3` |
 | `std.db.sqlite` | `open(path) : Db ! SqlError`, `db.exec(sql, args...)`, `db.query<T>(sql, args...) : List<T>` (rows into a struct by column name) |
 | `std.crypto`, `std.crypto.x509`, `std.uuid`, `std.rand` | hashes, HMAC, AEADs, keys, certificates, UUIDs, random numbers |
@@ -633,7 +633,7 @@ The prelude (`std.core`) needs no import: `print` `eprint` `printRaw`,
 | `std.sync`, `std.stream` | more task coordination, stream utilities |
 | `std.actions` | subscribable actions: an `Action<T>` field with `subscribe` `unsubscribe` `emit` |
 | `std.io.compression.*` | `deflate` `zlib` `gzip` `lz4` |
-| `std.window`, `std.gfx`, `std.gfx.image`, `std.gfx.model`, `std.ui`, `std.audio`, `std.gamepad`, `std.noise`, `std.collision` | windows and input, GPU rendering (Vulkan, D3D11/12, Metal), images and PNG, 3D models, immediate-mode GUI, audio, gamepads, noise, collision |
+| `std.window`, `std.gfx`, `std.gfx.image`, `std.gfx.model`, `std.ui`, `std.audio`, `std.gamepad`, `std.noise`, `std.collision` | windows and input, GPU rendering (Vulkan, D3D11/12, Metal), images (`Image.load`: PNG, JPEG, BMP, TGA, PSD, GIF, PNM, HDR), 3D models, immediate-mode GUI, audio, gamepads, noise, collision |
 | `std.interop.dl`, `std.interop.com`, `std.interop.winrt`, `std.interop.objc` | C libraries at run time, COM (calling and implementing), WinRT, Objective-C |
 
 ## C interop, layout, shaders

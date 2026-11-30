@@ -1,4 +1,17 @@
-# Diagnose
+# Mesh health
+
+Check how the mesh is, or find why a host, service or game server is down, slow, full or failing.
+
+## Status
+
+Health summary of the whole mesh, or of one named host. Read only.
+
+1. In one parallel batch: `mesh_hosts` `health: true`, `host_stats` with no host, `services`, `stacks`, `update_status`.
+2. A host named, or one flagged below: `host_stats` on it and `host_logs` on it with `level: error`, `since: 1h`, `lines: 50`.
+
+Report a compact table: host, answering, version, net ms (`netMs`, the tunnel round trip; `opMs` is how long the host took to answer, its load included), edge, cpu, mem, disk. Under it, one line for each thing wrong: a host down or on another version (an Intel Mac stays on the last release built for it), disk over 85%, memory over 90%, swap over 50%, an edge host whose dns or https isn't serving (`edge` says why), an installed service whose active copy isn't running or healthy, or a copy with an error, an update running or failed. End with the next step for each.
+
+## Diagnose
 
 Find the cause of a broken, slow, full or unresponsive host, service or game server from its health, stats and logs.
 
@@ -7,7 +20,7 @@ Find the cause of a broken, slow, full or unresponsive host, service or game ser
    - host slow or full: `host_stats` on it (cpu, memory, disk with percents, parts, top processes, and `usage`: its phosphorus folder by state, cache and data folder, app and stack), `host_logs` `level: warn` `since: 2h`
    - host not answering or links slow: `mesh_hosts` `health: true` (answering? `netMs` against `opMs`: a high `opMs` with a low `netMs` is the host, not the network; its `tunnel` lists each peer's `path`: `direct`, `relay`, `hub` or `down`), then `host_logs` `source: net` `since: 2h` on it and on the control host (the hub): path and endpoint changes are logged there
    - service: `services` `host` `name`, `host_config` (its entry in `services`), `host_logs` `match: <name>` `since: 2h`
-   - game (the Games app installed): `games`, `game_log`
+   - game: `games` `action: list`, then `action: log`
    - mesh tunnel down or waiting: `host_logs` `source: net` `since: 2h` shows the cause (hub response, tunnel device). A host whose UDP can't reach the hub on port 41641 falls back to the https relay at the mesh's domain. On Windows the tunnel driver, wintun, is downloaded into `state/cache/tools`; a `couldn't fetch` error clears with `host_power` `restart` once the host can reach wintun.net
    - domain or public URL: `mesh_hosts` `health: true` `edge` on each edge host (dns, https and public ports), `host_logs` `match: edge` `since: 2h` there. If the domain still points elsewhere, set the nameservers shown in Settings › Domain at the registrar; the certificate is issued after that delegation
    - hub (Settings › Domain): `mesh_hosts` `health: true` `control` (`url` is the mesh's domain, `host` the hub, `serving` its state), `host_logs` `source: net` `since: 2h` there. A host that left the mesh rejoins with a new `MESH_KEY` in its `.env` on next start

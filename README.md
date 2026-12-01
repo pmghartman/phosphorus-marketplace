@@ -12,3 +12,5 @@ The marketplace also holds `bismuth`, the skill for the Bismuth language, publis
    - claude.ai, Claude Desktop or Cowork: Customize, Connectors, Add custom connector.
 
 The connector signs in with your mesh user and password. What it may do follows your role.
+
+In Claude Code the plugin also has a hook: before the first edit each session in a checkout whose `origin` is on `git.<domain>`, it fetches origin and stops the edit if the checkout is behind `origin/<default>` or its upstream, saying how to update. A later edit goes through.

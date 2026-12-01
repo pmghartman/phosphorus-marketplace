@@ -1,11 +1,11 @@
 ---
 name: phosphorus
-description: "Operates the user's live, self-hosted Phosphorus mesh through the Phosphorus connector's tools. Use whenever the user names phosphorus or the mesh, one of its hosts, or asks about their own servers, homelab or tailnet, even without saying \"phosphorus\": a host up, down, slow or full; services or game servers on the mesh; installing, moving or removing a self-hosted service or app; files in mesh shares; running a command on a host; host logs; the mesh's git; any change to a mesh repository's code, phosphorus's own included (a fix, a feature, a redesign, its issues), through merge, release and the mesh update; the mesh chat; its models and agents; a mesh update."
+description: "Operates the user's live, self-hosted Phosphorus mesh through the Phosphorus connector's tools. Use whenever the user names phosphorus or the mesh, one of its hosts, or asks about their own servers, homelab or tailnet, even without saying \"phosphorus\": a host up, down, slow or full; services or game servers on the mesh; installing, moving or removing a self-hosted service or app; files in mesh shares; running a command on a host; host logs; the mesh's git; any change to a mesh repository's code, phosphorus's own included (a fix, a feature, a redesign, its issues), through merge, release and the mesh update; the mesh chat; its agents' jobs; a mesh update."
 ---
 
 # Phosphorus
 
-Phosphorus is a mesh of the user's own machines on one tailnet. Each machine running it is a **host**: it can share folders, publish web services and game servers, run terminals, write logs, and run installed services (such as Immich) or a model. The Phosphorus connector covers the whole mesh from any host and signs in as the user. Its instructions name the mesh's address, the user the key acts as (admin or not), the saved host logins, the scopes a connector was granted and the tools withheld from this key: don't offer a withheld action, say an admin can do it. Tool names may have a prefix (`mcp__phosphorus__`, `Phosphorus:`). Each tool's description is its reference; this skill says how to combine them.
+Phosphorus is a mesh of the user's own machines on one tailnet. Each machine running it is a **host**: it can share folders, publish web services and game servers, run terminals, write logs, and run installed services (such as Immich). The Phosphorus connector covers the whole mesh from any host and signs in as the user. Its instructions name the mesh's address, the user the key acts as (admin or not), the saved host logins, the scopes a connector was granted and the tools withheld from this key: don't offer a withheld action, say an admin can do it. Tool names may have a prefix (`mcp__phosphorus__`, `Phosphorus:`). Each tool's description is its reference; this skill says how to combine them.
 
 No Phosphorus tools, or the connector asks to sign in: tell the user to add their mesh's connector, `https://<mesh domain>/api/mcp` (the Agents app, Setup, on their mesh desktop shows it): in claude.ai, Claude Desktop or Cowork, Customize, Connectors, Add custom connector; in Claude Code, `claude mcp add --transport http --scope user phosphorus https://<domain>/api/mcp`. It signs in with their mesh user name and password. Then stop. This skill comes from the plugin marketplace `https://github.com/pmghartman/phosphorus-plugin` and updates with it.
 
@@ -39,7 +39,6 @@ Read the one that fits before the first call; a one-tool question needs none. Re
 ## Not covered by a job file
 
 - Chat (the mesh's Chat app): `chat` `action: people` (who's on) or `history` (`channel: mesh` or `dm:<name>`; `since` and `wait_s` wait for a reply); `chat_send` `action: send` posts exactly what the user asked, `edit` or `delete` with a line's `ref`.
-- Models: `models` shows which mesh host's model each agent is assigned and answering with.
 - Jobs: `job_run` runs a command on a host in the background, with `repo` and `ref` in a fresh checkout of a pushed ref; wait with `job_list` `job` `wait`, read `job_log`, stop with `job_cancel`.
 
 ## Errors

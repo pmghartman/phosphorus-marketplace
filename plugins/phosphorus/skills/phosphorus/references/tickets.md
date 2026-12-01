@@ -8,9 +8,9 @@ How you split the work (in order, in parallel, with helpers or background tasks)
 
 ## 1. Tickets
 
-- Every change is a ticket. File each point the user raised as its own ticket before fixing it (`git.md`, Filing a ticket); `"column": "doing"` files and takes it in one call.
-- Taking a ticket (moving it to In progress) assigns it to `<user>` and tells other agents it is yours. Moving it back to To do lets it go; so does two hours without a call from you.
-- See what is taken: `train` `{ "repo", "action": "status" }` lists the tickets in progress with who is on them. Leave a ticket someone else is on, and tickets labelled `human-review`, unless the user names them.
+- Every change is a ticket. File each point the user raised as its own ticket before fixing it (`git.md`, Filing a ticket); `"column": "doing", "branch": "<kind>/<topic>"` files and takes it in one call.
+- A ticket is held by the branch you work on it in. Take it with `git` `POST {r}/issues/{n}/board` `{ "column": "doing", "branch": "<kind>/<topic>" }`: it is assigned to `<user>` and held for that branch; a take naming no branch is refused. One another branch holds is refused with a conflict naming that branch, its user and pull request: work with them on that branch (take it again with their branch and push to it) or pick another ticket. Moving it back to To do lets it go; only its branch does: a move to To do or Done, or a close, of a ticket a branch holds names that branch (`"branch"` in the body), else it is refused. A branch keeps its tickets while it is heard from (pushes to it, git calls naming it, train calls of its pull request, train status while it is on a train); two hours without a word, a day once it has a pull request, and they go back to To do.
+- See what is taken: `train` `{ "repo", "action": "status" }` lists the tickets in progress with the branch, pull request and user holding each. Leave a ticket someone else is on, and tickets labelled `human-review`, unless the user names them.
 - To clear a board: `git_read` `{r}/board?assignee=<user>&unassigned=true`, In progress then To do, oldest first.
 - A ticket that needs a decision only the user can make waits alone: ask once with your client's ask tool (2 to 4 choices, recommended first), record the answer as a comment, then do it. A problem found along the way is filed as its own ticket, not fixed in passing.
 
@@ -26,19 +26,19 @@ Dropping a ticket: comment why, move it back to To do, revert its commits.
 
 ## 3. The train
 
-Each repository releases in trains: pull requests whose checks passed join, the train merges them one at a time, then the server releases and installs, and each ticket is verified. No person and no timer decides when.
+Each repository releases in trains of many tickets together. A ticket rides the repository's forming train from when you take it; join its pull request when it is ready, and the train leaves with its tickets together: once every ticket on it is ready, with at least four of them or the oldest ready one 45 minutes old. A ticket not ready 30 minutes after the rest goes on the next train, as do those past sixteen, ready ones taking the seats first (`train` `status` shows what the forming train waits on). A pull request ready while a train merges boards it. The train merges its pull requests one at a time, then the server releases and installs, and each ticket is verified. Nothing of yours on the forming train: take an unassigned To do ticket (`git_read` `{r}/board?unassigned=true`) so it rides.
 
 1. Join once the checks passed on a branch that has the latest `origin/<default>` merged in: `train` `{ "repo", "action": "join", "pull": n, "name": "<three or four words>" }` (checks still running join it pending). The name says what the pull request carries as a person would say it ("Console and Git settings"); the Agents app shows the train by it. A pull request closing a `human-review` ticket: ask the owner once with your ask tool, showing the evidence, then join with `"approved": true` and `evidence`.
 2. Follow it: `train` `{ "repo", "action": "status", "wait": 50, "since": "<last state>" }`, again after each answer, and do what `next` says.
-3. At your turn (`merging`): `git fetch origin && git merge origin/<default>` on the branch, push, run the checks on that head; green: `git` `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }`. Red: `train` `{ "action": "leave", "why" }`, fix, join again later.
+3. At your turn (`merging`): `git fetch origin && git merge origin/<default>` on the branch, push, run the checks on that head; green: `git` `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }`. Red: `train` `{ "action": "leave", "pull": n, "why" }`, fix, join again later.
 4. The server does the rest: it dispatches the release when every pull request merged, and in the repository the mesh runs it installs the release on every host. A failed release ends the train and its merges go out with the next one; a code failure gets a small `fix/<topic>` pull request.
-5. A train stuck on something only a person can fix: say so for an admin to cancel it in the Agents app; your own pull request comes off with `train` `{ "action": "cancel", "why" }`.
+5. A train stuck on something only a person can fix: say so for an admin to cancel it in the Agents app; your own pull request comes off with `train` `{ "action": "cancel", "pull": n, "why" }`. `leave`, `cancel` and `verified` take `pull`; without it they act on your only pull request there and ask for it when you have more.
 
 Clean up after your merge: `git fetch origin --prune`, delete merged local branches.
 
 ## 4. Verify
 
-When the train is `verifying`, verify before any other work: the train and the Agents app show it waiting on you until you post. Check each of your tickets on the mesh (a call, a page, a log line) and post it: `train` `{ "repo", "action": "verified", "evidence": "<what was checked and what it showed>" }`. Each ticket gets `Released in v<version>, on the mesh. <evidence>` and closes to Done. A merge whose agent went quiet: verify it with `"pull": n`.
+When the train is `verifying`, verify before any other work: the train and the Agents app show it waiting on you until you post. Check each of your tickets on the mesh (a call, a page, a log line) and post it: `train` `{ "repo", "action": "verified", "pull": n, "evidence": "<what was checked and what it showed>" }`. Each ticket gets `Released in v<version>, on the mesh. <evidence>` and closes to Done. Another user's merge whose branch went quiet: verify it with its `"pull"` too.
 
 A failure the release caused: `train` `verified` with `"ok": false` and what failed; the tickets stay open. Revert the pull request (`git revert -m 1 <merge sha>` on a `fix/<topic>` branch, body `Reverts pull request #<n>`), join with `"revert": true` (reverts go first), then fix forward. Never roll a host back.
 

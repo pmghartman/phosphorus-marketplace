@@ -12,7 +12,7 @@ How you split the work (in order, in parallel, with helpers or background tasks)
 - A ticket is held by the branch you work on it in. Take it with `git` `POST {r}/issues/{n}/board` `{ "column": "doing", "branch": "<kind>/<topic>" }`: it is assigned to `<user>` and held for that branch; a take naming no branch is refused. One another branch holds is refused with a conflict naming that branch, its user and pull request: work with them on that branch (take it again with their branch and push to it) or pick another ticket. Moving it back to To do lets it go; only its branch does: a move to To do or Done, or a close, of a ticket a branch holds names that branch (`"branch"` in the body), else it is refused. A branch keeps its tickets while it is heard from (pushes to it, git calls naming it, train calls of its pull request, train status while it is on a train); two hours without a word, a day once it has a pull request, and they go back to To do.
 - See what is taken: `train` `{ "repo", "action": "status" }` lists the tickets in progress with the branch, pull request and user holding each. Leave a ticket someone else is on, and tickets labelled `human-review`, unless the user names them.
 - To clear a board: `git_read` `{r}/board?assignee=<user>&unassigned=true`, In progress then To do, oldest first.
-- A ticket that needs a decision only the user can make waits alone: ask once with your client's ask tool (2 to 4 choices, recommended first), record the answer as a comment, then do it. A problem found along the way is filed as its own ticket, not fixed in passing.
+- A ticket that needs a decision only the user can make waits alone: ask once with your client's ask tool (2 to 4 choices, recommended first), record the answer in the issue body (`PATCH {r}/issues/{n}` `{ "body" }`; issues have no comments), then do it. A problem found along the way is filed as its own ticket, not fixed in passing.
 
 ## 2. Fix and check
 
@@ -22,7 +22,7 @@ How you split the work (in order, in parallel, with helpers or background tasks)
 4. Open the pull request: `git` `POST {r}/pulls` `{ "title", "body", "head", "base" }`, the body one line on the change and one `Closes #n` per ticket. If the forge started checks (`{r}/pulls/{n}` `checks`), wait on them with `git_read` `{r}/actions/runs/{id}?wait=50&status=<last seen>`.
 5. A broad change, or one to access control, stored formats or a protocol, gets a review by someone who did not write it before it joins the train.
 
-Dropping a ticket: comment why, move it back to To do, revert its commits.
+Dropping a ticket: move it back to To do with the branch, revert its commits.
 
 ## 3. The train
 
@@ -40,7 +40,7 @@ Clean up after your merge: `git fetch origin --prune`, delete merged local branc
 
 ## 4. Verify
 
-When the train is `verifying`, verify before any other work: the train and the Agents app show it waiting on you until you post. Check each of your tickets on the mesh (a call, a page, a log line) and post it: `train` `{ "repo", "action": "verified", "pull": n, "evidence": "<what was checked and what it showed>" }`. Each ticket gets `Released in v<version>, on the mesh. <evidence>` and closes to Done. Another user's merge whose branch went quiet: verify it with its `"pull"` too.
+When the train is `verifying`, verify before any other work: the train and the Agents app show it waiting on you until you post. Check each of your tickets on the mesh (a call, a page, a log line) and post it: `train` `{ "repo", "action": "verified", "pull": n, "evidence": "<what was checked and what it showed>" }`. The evidence is kept on your merge in the train (its member's `note`) and each ticket closes to Done, with no comment. Another user's merge whose branch went quiet: verify it with its `"pull"` too.
 
 A failure the release caused: `train` `verified` with `"ok": false` and what failed; the tickets stay open. Revert the pull request (`git revert -m 1 <merge sha>` on a `fix/<topic>` branch, body `Reverts pull request #<n>`), join with `"revert": true` (reverts go first), then fix forward. Never roll a host back.
 

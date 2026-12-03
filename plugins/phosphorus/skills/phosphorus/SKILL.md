@@ -1,6 +1,6 @@
 ---
 name: phosphorus
-description: "Operates the user's live, self-hosted Phosphorus mesh through the Phosphorus connector's tools. Use whenever the user names phosphorus or the mesh, one of its hosts, or asks about their own servers, homelab or tailnet, even without saying \"phosphorus\": a host up, down, slow or full; services or game servers on the mesh; installing, moving or removing a self-hosted service or app; files in mesh shares; running a command on a host; host logs; the mesh's git; any change to a mesh repository's code, phosphorus's own included (a fix, a feature, a redesign, its issues), also in a local checkout whose origin is git.<domain> when the request never names the mesh, through merge, release and the mesh update; the mesh chat; its agents' jobs; a mesh update."
+description: "Operates the user's live, self-hosted Phosphorus mesh through the Phosphorus connector's tools. Use whenever the user names phosphorus or the mesh, one of its hosts, or asks about their own servers, homelab or tailnet, even without saying \"phosphorus\": a host up, down, slow or full; services or game servers on the mesh; installing, moving or removing a self-hosted service or app; files in mesh shares; running a command on a host; host logs; the mesh's git; any change to a mesh repository's code, phosphorus's own included (a fix, a feature, a redesign, its issues), also in a local checkout whose origin is git.<domain> when the request never names the mesh, through merge, release and the mesh update; the mesh chat; a mesh update."
 ---
 
 # Phosphorus
@@ -39,7 +39,6 @@ Read the one that fits before the first call; a one-tool question needs none. Re
 ## Not covered by a job file
 
 - Chat (the mesh's Chat app): `chat` `action: people` (who's on) or `history` (`channel: mesh` or `dm:<name>`; `since` and `wait_s` wait for a reply); `chat_send` `action: send` posts exactly what the user asked, `edit` or `delete` with a line's `ref`.
-- Jobs: `job_run` runs a command on a host in the background, with `repo` and `ref` in a fresh checkout of a pushed ref; wait with `job_list` `job` `wait`, read `job_log`, stop with `job_cancel`.
 
 ## Errors
 

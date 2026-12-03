@@ -32,7 +32,7 @@ Write with `git`:
 
 `git_read` and `git` answer `status` (the HTTP status) and `json`: what the forge refuses (403, 404, 409, 422) is a `status` with `json.message`, not a tool error. Writes need write access. Move others' issues, assign to others or close only as the user asks, or for an issue the work in hand fixes.
 
-A connector may hold only some of the git scopes; reads need none. A `git` write needs `git:issues` (issues, pull request comments, labels, the board), `git:code` (pull requests and merges, branches, tags, the wiki; also a push and `job_run` with `repo`), `git:release` (actions, releases) or `git:admin` (everything else: repository settings, actions secrets, push mirrors, `git_server`). Without it the call answers `forbidden` (`git needs git:release, not in this connector's scopes`), final for that grant: say what is missing in the report, do not work around it.
+A connector may hold only some of the git scopes; reads need none. A `git` write needs `git:issues` (issues, pull request comments, labels, the board), `git:code` (pull requests and merges, branches, tags, the wiki; also a push), `git:release` (actions, releases) or `git:admin` (everything else: repository settings, actions secrets, push mirrors, `git_server`). Without it the call answers `forbidden` (`git needs git:release, not in this connector's scopes`), final for that grant: say what is missing in the report, do not work around it.
 
 ## The board
 

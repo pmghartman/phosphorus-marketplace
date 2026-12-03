@@ -18,7 +18,7 @@ How you split the work (in order, in parallel, with helpers or background tasks)
 
 1. First fetch origin (`git fetch origin --prune`): a new branch starts from `origin/<default>`, a branch in progress merges it in (`git.md`, Working copy). Group tickets that touch the same files into one pull request, each with its own `<kind>/<topic>` branch.
 2. One commit per ticket, ending `Closes #n`. Push when the branch is ready (`git push -u origin <branch>`): every push starts the shared runners.
-3. Run the checks on the mesh: `job_run` `{ "repo", "ref": "<branch>", "command": "<the checks from the repository's rules file>" }`, then `job_list` `{ "job", "wait": 50 }` until it ends; on `failure` read `job_log`, fix, push, run again.
+3. Run the checks from the repository's rules file where you work, in your own checkout: install a missing tool there rather than running anything on a mesh host. On a failure fix, commit and run them again before pushing.
 4. Open the pull request: `git` `POST {r}/pulls` `{ "title", "body", "head", "base" }`, the body one line on the change and one `Closes #n` per ticket. If the forge started checks (`{r}/pulls/{n}` `checks`), wait on them with `git_read` `{r}/actions/runs/{id}?wait=50&status=<last seen>`.
 5. A broad change, or one to access control, stored formats or a protocol, gets a review by someone who did not write it before it joins the train.
 

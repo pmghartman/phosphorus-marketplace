@@ -7,7 +7,7 @@ The marketplace also holds `bismuth`, the skill for the Bismuth language, publis
 1. Add the marketplace and install the plugin:
    - Claude Code: `/plugin marketplace add https://github.com/pmghartman/phosphorus-marketplace`, then `/plugin install phosphorus@phosphorus`. Turn on auto-update for the marketplace under `/plugin`, Marketplaces.
    - claude.ai, Claude Desktop or Cowork: Customize, Plugins, Add marketplace: `https://github.com/pmghartman/phosphorus-marketplace`, then install Phosphorus.
-2. Add your mesh's connector, `https://<your mesh domain>/api/mcp` (your mesh desktop's Agents app, Setup, shows it):
+2. Add your mesh's connector, `https://<your mesh domain>/api/mcp` (your mesh desktop's Settings, Agents, shows it):
    - Claude Code: `claude mcp add --transport http --scope user phosphorus https://<your mesh domain>/api/mcp`
    - claude.ai, Claude Desktop or Cowork: Customize, Connectors, Add custom connector.
 

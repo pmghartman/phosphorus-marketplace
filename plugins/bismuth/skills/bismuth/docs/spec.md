@@ -127,6 +127,25 @@ let u16 n = id;               // error: EntityId is not u16
 
 Arithmetic on a ranged value gives its base type (`hp - dmg` is an `int`). A compound assignment into a ranged variable (`hp -= dmg`) checks the result as it goes in and panics when it is out of range, as `Hp(x)` does; `List<Hp>.sum()` works the same way. A range such as `0..=4` is not a value: it is written where it is used, in a `for` loop, a match pattern or a slice.
 
+### Type aliases
+
+`type Name = T;` gives a type a second name: the two are the same type and mix freely (a distinct type is the one that doesn't). An alias may take type parameters, and each use fills them in, so `Grid<int>` below is exactly `List<List<int>>`. That is also how a module offers a generic type from another one under its own name:
+
+```bismuth
+import game.refs;
+
+type Grid<T> = List<List<T>>;
+type Pair<A, B> = (A, B);
+type Checked<T> = T ! str;
+type Ref<T> = refs.Ref<T>;    // Ref<Enemy> is refs.Ref<Enemy>
+type Cells = Grid<int>;       // a plain alias of a generic one
+
+let Grid<int> g = [[1, 2], [3]];
+let Pair<str, int> p = ("hp", 3);
+```
+
+A generic alias is used with all its type arguments (`Pair<int>` and a bare `Pair` are errors), and only a plain alias takes type parameters: a distinct or ranged type makes a new type, so a generic one is a generic struct (`struct Id<T> { u16 raw; }`). An alias may not contain itself (`type Nest<T> = List<Nest<T>>;`).
+
 ### Nullable types
 
 `T?` is either a `T` or `null`. A plain `T` can never be null. See [Errors and nulls](#errors-and-nulls).
@@ -648,6 +667,7 @@ fn main() {
 - **Your modules.** Any other name is a module of your program, found relative to the importing program's directory: `game.world` is `game/world.bi`. Directories given with `bic -I dir` are searched after it. Names under `std` are reserved for the standard library, so your files never shadow it.
 - **Per-OS files.** When there's no `world.bi`, `import game.world` takes the target's `world_linux.bi`, `world_windows.bi` or `world_darwin.bi`, or `world_unix.bi` on Linux and macOS. A std namespace is the `.bi` files of its directory, and its per-OS files are chosen the same way.
 - **Explicit.** A module is visible only through an import: `fs.read(...)` without `import std.io.fs;` is an error that names the import to add.
+- **Types without the prefix.** A type of an imported module (a struct, an enum or a `type` declaration) may also be named without the module's name, as with C#'s `using`: after `import game.world;`, `Tile` is `world.Tile`, in types, struct literals (`Tile { ... }`), static calls (`Tile.new()`) and enum variants (`Biome.Desert`). The name is looked up in the imports only when the file, its module, the prelude and the built-in types don't have it, so they win and adding an import never changes what a name meant. A name two imported modules both have is an error that names the prefixed forms to write (`Tile is ambiguous: ...; write world.Tile or map.Tile`). Functions and constants always take the prefix.
 
 ## Built-ins
 

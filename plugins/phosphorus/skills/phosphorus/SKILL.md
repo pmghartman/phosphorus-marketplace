@@ -18,7 +18,7 @@ Read the one that fits before the first call; a one-tool question needs none. Re
 | how's the mesh, is everything up, check a host; something down, slow, full, failing or silent | `references/health.md` | `mesh_hosts`, `host_stats`, `host_logs`, `services`, `update_status` |
 | run a command or script on a host or every host | `references/run.md` | `mesh_hosts`, `terminal_run` |
 | find, read, edit, copy, move or organize files | `references/files.md` | `files`, `files_write` |
-| publish, change, remove or check a service, call its API, start or stop a game server; install, update, move or remove a service from the wizard | `references/services.md` | `services`, `service_edit`, `service_request`, `host_config`, `stacks`, `stack_control`, `games`, `game_control` |
+| publish, change, remove or check a service, call its API, start or stop a game server; install, update or remove a service from the wizard | `references/services.md` | `services`, `service_edit`, `service_request`, `host_config`, `stacks`, `stack_control`, `games`, `game_control` |
 | update the mesh, follow, retry or cancel an update | `references/update.md` | `update_status`, `update_control`, `mesh_hosts` |
 | git repos, the board, pull requests, clone, commit or push; push mirrors, runners, git hosting (admin) | `references/git.md` | `git_read`, `git`, `terminal_run` |
 | any change to a mesh repository's code (a fix, a feature, a redesign), its tickets, the train | `references/tickets.md` and `references/git.md` | `git_read`, `git`, `train` |

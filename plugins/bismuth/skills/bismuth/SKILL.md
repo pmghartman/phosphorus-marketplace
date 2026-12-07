@@ -210,7 +210,9 @@ fn main() {
   pass big ones by `view` (the compiler warns over 64 bytes when the body
   only reads the parameter; one it changes or hands on whole, by return,
   a field or a push, rightly stays a copy) and clone explicitly where you
-  mean it (`xs.clone()`).
+  mean it (`xs.clone()`). A `T` handed to a `view T?` parameter is viewed
+  in place only for `Shared`, `Weak` and `str`; a `List`, `Map` or struct
+  is copied into a `T?` for the call, so take `view T` when never null.
 - Two `ref` arguments of one call must not overlap (`f(ref xs, ref xs[0])`
   is an error).
 - `ref` method calls: `ref p.takeHit(3);`, `ref m.set(k, v);`. A `?` after
@@ -281,7 +283,8 @@ fn main() {
   `virtual fn update(ref self, f32 dt) { }` may be overridden by declaring
   the same method; `virtual fn name(view self) : str;` must be. Families
   live in `List<Shared<Component>>`; `x is Spinner`, `x as Spinner`
-  (`Shared<Spinner>?`), `super.update(dt)`.
+  (`Shared<Spinner>?`; after an unwrap too, `slot.item! is Spinner`),
+  `super.update(dt)`.
 
 ## Control flow
 
@@ -545,6 +548,11 @@ true for handles to the same object, and a `Shared<T>` passes where a
 arithmetic, `mem.alloc` and unsafe C calls go inside `unsafe { }`;
 `fn f() : T unsafe { ... }` makes a body unsafe but stays safe to call,
 `unsafe fn f()` makes callers need `unsafe`.
+
+`@inline` before `fn` inlines a small hot helper at every call (bic
+otherwise inlines only within a budget at `-O2`/`-O3`/`-Os`); `@noinline`
+keeps a rare path (a cache fill, an error) a call so the function around
+it stays small enough to inline.
 
 ## Concurrency
 

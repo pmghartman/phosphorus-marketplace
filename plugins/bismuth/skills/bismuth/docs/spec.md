@@ -210,6 +210,8 @@ let preview = healed(player, 10);     // player unchanged
 
 Copies are explicit in cost: the compiler warns when a copy parameter is larger than 64 bytes and the body only reads it, and suggests `view`. A parameter the body changes (assigns to it or a part of it, passes it by `ref`, calls a `ref` method on it) or hands on whole (returns it, stores it in a field or a collection, binds it to a local, passes it by copy) needs its own copy, so it gets no warning.
 
+A `T` passed to a `view T?` parameter is viewed where it is when `T` is a `Shared` or `Weak` handle or a `str`. For any other `T` the call makes a `T?` holding a copy of it, which for a `List`, a `Map` or a struct holding one copies the elements: take such a parameter as `view T` where it is never null, or keep the value in a `T?` to begin with.
+
 A `Shared<T>` handle passes as a `view T` (or as a `view` of a struct `T` extends): the callee reads the object the handle holds, with no copy, so `describe(player)` works whether `player` is a `Player` or a `Shared<Player>`. A `ref T` or copy `T` parameter still needs a `T` place or value.
 
 ## Functions
@@ -250,6 +252,34 @@ fn reset(ref Player p) { p.hp = 100; }
 ```
 
 Such a function's `return` takes no value: `return 5;` in it is an error. `return f();` is allowed when `f` itself returns `void`.
+
+### Inlining
+
+At `-O2`, `-O3` and `-Os` bic inlines small functions into their callers on its own: one called from a single place, a small one called inside a loop, and any other within a size budget. Two attributes before `fn` change that:
+
+- **`@inline`** inlines the function at every call with a larger budget (about three times the usual one at `-O2`), whatever the size of the caller. Put it on a small function on a hot path that would otherwise stay a call: a helper called several times from one function, or one whose vector or struct result goes through memory when it is a call.
+- **`@noinline`** keeps the function a call everywhere. Put it on a rarely taken path (filling a cache, building an error) so that the function it sits in stays small enough to be inlined.
+
+```bismuth
+@inline
+fn cached(ref List<f32> table, int i) : f32 {
+    if table[i] < 0.0 { return fill(ref table, i); }
+    table[i]
+}
+
+@noinline
+fn fill(ref List<f32> table, int i) : f32 {
+    table[i] = f32(i).sqrt();
+    table[i]
+}
+
+fn main() {
+    var List<f32> table = [-1.0, -1.0, -1.0, -1.0];
+    print("{cached(ref table, 2) + cached(ref table, 3) + cached(ref table, 2)}");
+}
+```
+
+Nothing is inlined at `-O0`, `-O1` or `-Og` (`--debug`), and a function whose result is returned through memory (a struct too big for registers) stays a call at every level.
 
 ### Default and named arguments
 
@@ -443,7 +473,7 @@ print(s.describe());                              // spinner#1
 - **`super.m(...)`** calls the base's version of `m` from a method of a derived struct, with no dispatch: `ref super.update(dt);`.
 - **Passing.** A derived struct is passed by `view` or `ref` wherever its base is expected (`fn draw(view Component c)` takes a `Spinner`), with no copy and no conversion: the base is its prefix. It is not converted to its base by value (`let Component c = spinner;` is an error); a base method taking `self` by copy receives a copy of the base part only.
 - **Families of objects.** `Shared<Spinner>` converts to `Shared<Component>` (and `Weak` likewise), so lists of mixed components are `List<Shared<Component>>`. Calling a virtual method through the handle runs the object's own method, and dropping the last handle drops the whole object, its derived fields included, running each level's `drop` from the most derived down.
-- **Type tests.** `x is Spinner` is a `bool`; `x as Spinner` turns a `Shared<Component>` (or `Shared<Component>?`) into a `Shared<Spinner>?` that is `null` when the object is something else.
+- **Type tests.** `x is Spinner` is a `bool`; `x as Spinner` turns a `Shared<Component>` (or `Shared<Component>?`) into a `Shared<Spinner>?` that is `null` when the object is something else. Both take an unwrapped nullable as it stands: `slot.item! is Spinner` is `(slot.item!) is Spinner`.
 - **Generic bounds.** A struct name is a bound: `fn firstOf<T: Component>(...)` accepts `Component` and the structs extending it.
 - **Assignment through a reference** replaces the base part and keeps the object what it is: in `fn reset(ref Component c) { c = ... }` given a `Spinner`, the spinner's own fields are untouched.
 

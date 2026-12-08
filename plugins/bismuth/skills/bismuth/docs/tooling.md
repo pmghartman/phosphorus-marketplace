@@ -462,11 +462,45 @@ canvas, print, printErr, onExit }` before `<script src="NAME.js">`;
 `Bismuth.ready` is a promise for the exit status. Sections of the runtime
 a program doesn't use (std.window, std.gfx) are left out of its `.js`.
 
-Pointers are 32 bits and the program's memory grows to 4 GiB. Tasks
+C compiled with `clang --target=wasm32 -c` links in as on the desktop
+(`@link(static: "libgfx.a")`, `--link-static gfx.o`), and JavaScript for
+an `extern c fn` by `@link(js: "gfx.js")` or `--link-js gfx.js`, a file
+that sets `env.NAME = function (...) { ... }` (docs/c-interop.md, "The
+web").
+
+Pointers are 32 bits and the program's memory grows to 4 GiB. Vector
+types (`vec4`, `float4`, `[4]f32` math the vectorizers make) are
+WebAssembly SIMD (`v128`, every browser since 2021 and node 16): `f32x4`
+arithmetic, `i32x4` add, subtract, bit ops and shifts, splats, shuffles
+and lanes. A function using a vector operation simd128 lacks (an `i32x8`,
+integer multiply, a vector call) computes its vectors lane by lane
+instead, with the same results. Tasks
 (`spawn`, `await`, channels, sleeps) run on one thread, as fibers on
 JavaScript Promise Integration (Chrome 137 or later, Node 24 or later;
 without it `spawn` fails saying so); a wait lets the page run.
-`os.startThread`, processes, sockets, `dl` and `signals` are not there.
+
+`startThread` starts a thread: a Worker (node's `worker_threads` under
+node) running the same module on the same memory, which a program that
+starts threads has shared (a `WebAssembly.Memory` with `shared: true`, up
+to 4 GiB; its data is copied in once, by `__wasm_init_memory`). Atomics are
+the WebAssembly threads instructions, and `Atomic`, `Mutex`, `Chan`,
+`std.sync` and printing work across threads: a blocked thread waits on a
+futex (`memory.atomic.wait64` and `notify`), but the page's own thread,
+which the browser does not let block, spins for a lock and runs its
+tasks while it waits for another thread. Each thread has its own data
+stack (`startThreadStack`'s size, 4 MiB by default) and thread-local
+block; under node its machine stack is as big, while a browser's Worker
+keeps the browser's (deep recursion there overflows sooner than on the
+desktop). A thread that exits or fails ends the program. A page needs
+SharedArrayBuffer for this, so it must be served cross-origin isolated
+(`Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: require-corp`); without it the program
+stops at start saying so. A program that starts no thread keeps an
+unshared memory and needs neither header. The task scheduler stays on
+the page's thread, and in a browser a thread's files are its own (the
+in-memory file system is per Worker).
+
+Processes, sockets, `dl` and `signals` are not there.
 On the web, std's `x_web.bi` files replace `x_linux.bi` and `x_unix.bi`,
 and a module with a web port named for it (`window_web.bi`) uses none of
 its Linux files.
@@ -499,11 +533,17 @@ the page loads is the JavaScript the program imports, about 42 KB (13 KB
 gzipped). V8 first runs every function in its baseline compiler and
 switches a function to optimized code at its next call, never in the
 middle of one: loops in a function that is called once and runs long,
-such as `main` with the work the optimizer inlined into it, stay in
-baseline code, up to 2.4 times slower. `bic run --target web` starts node
-with `--no-liftoff` for that reason; in a page, put the long-running work
-in functions the main loop calls (a frame function, say), as a game's
-loop does anyway.
+such as `main` with the work the optimizer inlined into it, would stay in
+baseline code, up to 2.4 times slower. So in a function that runs at most
+once (`main`, and what only it calls outside a loop), bic moves the body
+of each outermost loop that holds other loops into a wasm function of its
+own: each outer iteration is a call, and V8 optimizes that function after
+the first few (bench/matmul 838 to 290 ms, nbody 884 to 325 under node's
+default tiering). A single loop with no loop inside is left as it is, and
+so stays baseline code when nothing calls it again; `bic run --target web`
+still starts node with `--no-liftoff`, and in a page such work belongs in
+functions the main loop calls (a frame function, say), as a game's loop
+does anyway.
 
 `BIC_WEB=1 bic run tests/runner.bi -- --bic ./bic -run TestRun` runs
 `tests/run`'s programs this way (a `name.web.out` holds the output where

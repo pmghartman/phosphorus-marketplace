@@ -75,8 +75,11 @@ assert panics and the program exits non-zero. One file is the entry point;
 it imports the rest.
 
 On the web (`--target web`, docs/tooling.md "The web target") pointers are
-32 bits, tasks run on one thread (JSPI fibers), and threads, processes,
-sockets and `dl` are not there; std.window is the page's canvas and
+32 bits, vectors are simd128, tasks run on one thread (JSPI fibers), `startThread` is a Worker
+on shared memory (the page must be served with COOP same-origin and COEP
+require-corp), and processes, sockets and `dl` are not there (C from `clang --target=wasm32 -c` links by
+`@link(static: "lib.a")`/`--link-static`, JavaScript by `@link(js: "f.js")`/
+`--link-js`, a file setting `env.NAME = function`); std.window is the page's canvas and
 std.gfx is WebGPU (`Backend.WebGPU`), running each stage's WGSL. A stage
 using subgroups, f16, cooperative matrices or storage images can't run
 there: its pipeline fails naming why.
@@ -130,8 +133,12 @@ fn main() {
 Conversions are explicit and checked: `f32(n)`, `int(x)` (float to int
 truncates toward zero, panics if it doesn't fit), `u8(300)` is a compile
 error for a constant and a panic at run time; `u8.wrap(300)` is 44,
-`u8.clamp(x)`, `u8.check(x)` returns `u8 ! RangeError`. Ranged and
-distinct types:
+`u8.clamp(x)` (saturates; a float's NaN gives the minimum), `u8.check(x)`
+returns `u8 ! RangeError`. Integer `+ - *` wrap at run time in every build;
+`/` and `%` panic on zero. Never-panicking forms: `a.wrapDiv(b)`
+`a.wrapRem(b)` (by zero: 0, `a`), `a.shlWide(n)` `a.shrWide(n)` (counts past
+the width give 0 or the sign; `<<` takes counts modulo the width), and
+`wrapAdd` `wrapSub` `wrapMul` `wrapNeg`. Ranged and distinct types:
 
 ```bismuth
 type Hp = int in 0..=100;          // checked wherever a value enters it
@@ -313,6 +320,11 @@ fn main() {
 
 `defer stmt;` runs when the scope exits, on every path (`return`, `?`,
 `break`).
+
+Labels (Go style, no `'`): `rows: for ...` then `break rows;` or
+`continue rows;` from nested loops; `done: { ... break done; ... }`
+leaves a block. `goto name;` jumps only forward to a mark `name:` later in
+the same or an enclosing block, never past a `let`/`var` of that block.
 
 ## Errors and nulls
 
@@ -545,7 +557,10 @@ fn main() {
 Copies of a `Shared<T>` share one object: `a == b` and `a.ptrEq(b)` are
 true for handles to the same object. A `Shared<T>` passes where a
 `view T` or `view T?` is expected, and a `Shared<T>` place as `ref T`
-(`bump(ref w.h)`), so helpers take `ref T`/`view T?`, not the handle. Raw pointers `*T`, pointer
+(`bump(ref w.h)`), so helpers take `ref T`/`view T?`, not the handle. A view into an object behind a handle
+(`g(w.q.items[0], ref w)`, `for s in w.q.items`) that the call or body
+could free through another handle to it reads a copy; a `for` over a `Map`
+or `for x in ref` there is refused: loop over a copy. Raw pointers `*T`, pointer
 arithmetic, `mem.alloc` and unsafe C calls go inside `unsafe { }`;
 `fn f() : T unsafe { ... }` makes a body unsafe but stays safe to call,
 `unsafe fn f()` makes callers need `unsafe`.
@@ -661,7 +676,7 @@ The prelude (`std.core`) needs no import: `print` `eprint` `printRaw`,
 `panic` `assert` `unreachable` `todo`, `List` `Slice` `Map` `str`
 `StrBuf`, `Shared` `Weak` `Arena`, `Result`, number methods (`abs` `min`
 `max` `clampTo` `pow` `sqrt` `floor` `round` `roundEven` `trunc`, generic `min` `max` `clamp`
-`lerp` `swap`, `PI` `TAU` `E`), vectors and matrices (`dot` `cross`
+`lerp` `swap`, `fma(a, b, c)` rounded once on every target (plain `a * b + c` is never fused), `PI` `TAU` `E`), vectors and matrices (`dot` `cross`
 `length` `normalized` `distance`, swizzles `v.xz`), `Angle` and trig,
 `Duration`, `Task` `spawn` `await` `all` `join` `race` `timeout` `sleep`
 `Atomic` `Mutex` `Chan`.

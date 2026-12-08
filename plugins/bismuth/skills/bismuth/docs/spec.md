@@ -110,6 +110,17 @@ let e = u8.wrap(300);   // ok, explicit wrapping
 
 A float converts to an integer type by truncating toward zero, and panics when the truncated value does not fit (or is NaN): `u8(255.9)` is 255, `u8(256.0)` panics. `T.clamp(x)` and `T.check(x)` treat a float the same way, and NaN as below the range. Shift counts are taken modulo the operand's width, in constants as at run time, and constants of type `u64` above `int`'s range divide, compare and shift right as unsigned.
 
+Integer `+`, `-`, `*` and unary `-` wrap in two's complement at run time, in every build and on every target (`i32` 2147483647 + 1 is -2147483648); a constant expression that overflows its type is a compile-time error instead. `/` and `%` panic on a zero divisor, and the most negative value divided by -1 is itself, with remainder 0. For code that must mean exactly what a machine does (a decompiler's output), these never panic in any build:
+
+| Form | Result |
+|---|---|
+| `a.wrapAdd(b)` `a.wrapSub(b)` `a.wrapMul(b)` `a.wrapNeg()` | `+ - *` and negation, wrapping (also on unsigned types) |
+| `a.wrapDiv(b)` `a.wrapRem(b)` | `/` and `%`; by zero the quotient is 0 and the remainder `a` |
+| `a.shlWide(n)` `a.shrWide(n)` | shift by any `int` count: from the width up (or below 0), 0, or the sign for a signed right shift (PowerPC's `slw`, `srw`, `sraw`) |
+| `T.clamp(f)` | a float to `T`, truncated and saturated to `T`'s range, NaN to `T`'s minimum (`i32.clamp(x)` is PowerPC's `fctiwz`; `i32.clamp(x.roundEven())` its `fctiw`) |
+
+Float arithmetic is IEEE 754 in round-to-nearest-even, each operation rounded once, in the order written, on every target: `a * b + c` rounds the product, then the sum, and the optimizer never fuses the two into one rounding or reorders them, so a program computes the same bits on x86-64, arm64 and the web. A fused multiply-add is asked for by name: `fma(a, b, c)` or `a.fma(b, c)` on `f32` and `f64` is `a * b + c` rounded once, bit for bit what C's `fma` and `fmaf` give, also on every target (the web, which has no such instruction, included). GPU shaders may fuse unless the function is `@precise` (Shaders).
+
 ### Ranged and distinct types
 
 A ranged type is checked wherever a value enters it. A distinct type has the same layout as its base but cannot be mixed with it.
@@ -189,6 +200,8 @@ Every argument is passed by copy unless you write `ref`. A copy belongs to the f
 The call site must also write `ref`, so a call that mutates your data is visible where it happens.
 
 The places one call takes by `ref` (the receiver of a `ref` method among them) must not overlap: passing a variable and a field or element of it (`g(ref xs[0], ref xs)`, `h(ref s, ref s.f)`), or one place twice, is an error, since through one the callee could free or move the storage the other points into. Different variables, different fields (`swap(ref p.x, ref p.y)`) and elements at different integer literal indexes are fine; other indexes count as possibly the same element. A place passed to a `view` parameter that lies inside a place the same call takes by `ref` (`f(xs[0], ref xs)`, `ref s.wipe(s.l[0])`) is an error when the callee may change, through that `ref`, the viewed place or what holds it: the view would read freed or moved storage. What a function may change through each `ref` parameter is worked out from its body and the functions it passes the parameter on to; calls into `std`, `extern` functions, virtual methods and function values are taken to change all of what they are given. A field or element of a variable passed by `ref` or `view` together with a lambda that changes the variable, or to a function value holding such a lambda (`g(xs[0])` where `g` clears `xs`), is an error too.
+
+Two `Shared<T>` handles to one object have different paths, so the rules above cannot see that `g(w.q.items[0], ref w)` and a `g` that clears `w.h.items` touch the same list. A place read by `view` inside an object behind a handle (an argument, or what a `for` loop runs over) is therefore checked against every change the call, or the loop's body, can make through any handle to an object of that type, at that place or one holding it (`P.items` for `w.q.items[0]`; a `ref` method called through a handle counts with what it changes through `self`). When such a change could free what the view reads, the argument is passed as a copy taken before the call, and the loop runs over a copy of its list: the callee and the body see the value from before the change. A `for` over a `Map` there, or a `for x in ref` loop, which writes through its elements, cannot run over a copy and is an error. A whole object passed as a view (a `Shared<T>` as a `view T`) is read in place: the handle keeps it alive.
 
 ```bismuth
 fn heal(ref Player p, int amount) {
@@ -400,6 +413,39 @@ enum Shape {
 `for x in it` works on any value with `next(ref self) : T?` (or an `iter()` that returns one) and runs until `next` returns null. When `it` is a `var` (or a `ref` parameter) the loop advances that variable itself, so whatever the iterator records while running is there after the loop and a `break` leaves it where it stopped; over any other expression it iterates a copy.
 
 A loop over a collection that is a variable or field (`for x in xs`, `for k, v in m`, `for x in s.items`) holds the addresses of its elements, so the body may not change the collection: calling a `ref` method on it (`ref xs.push(...)`, `ref m.remove(k)`), passing it by `ref`, or assigning it or anything that holds it (`s = ...` in a loop over `s.items`) is an error, since growing, shrinking or replacing it frees the storage the loop is reading. Writing its elements (`xs[i] = ...`, `for x in ref xs`) is fine. Collect the changes and apply them after the loop, or loop over a copy (`for x in xs.clone()`). Indexes other than two different integer literals count as the same element, so `for x in ll[i]` may not change `ll[j]` either. What a `ref` method of a struct that holds the collection does to it is not checked. Passing by `ref` a struct that holds the collection through a field (`g(ref c)` or `ref c.m()` in a loop over `c.ty.items[i]`) is an error when `g` or `m` may change the collection, as worked out for overlapping arguments above. Calling a function value read from a local, a field or an element (`h.cb()`, `fs[i]()`) whose lambdas change the collection is an error too.
+
+### Labels and goto
+
+`name:` before a loop or a block labels it. `break name;` leaves that loop or block, and `continue name;` starts that loop's next iteration, from inside any loops and blocks nested in it; a plain `break` or `continue` still means the innermost loop. A label before anything else (or at the end of a block) is a mark that `goto name;` jumps to. A `goto` only jumps forward, to a mark later in its own block or in a block around it: never backward (label a loop and `continue` it for that), never into a block, and never past a `let` or `var` of the mark's block (declare it before the goto or after the mark). None of these jumps leave a lambda, a task or a `parallel for` body or a `defer`. On the way out they run the `defer`s and drops of every scope they leave, as `break` does. Narrowing (Errors and nulls) does not carry past a mark: what the skipped code checked may not hold on the jump's path.
+
+```bismuth
+fn find(List<List<int>> grid, int want) : (int, int)? {
+    var (int, int)? at = null;
+    rows: for i, row in grid {
+        for j, v in row {
+            if v < 0 { continue rows; }     // skip the rest of this row
+            if v == want {
+                at = (i, j);
+                break rows;                 // out of both loops
+            }
+        }
+    }
+    at
+}
+
+fn describe(int x) : str {
+    var b = StrBuf.new();
+    if x < 0 { goto negative; }
+    ref b.write("non-negative");
+    goto done;
+    negative:
+    ref b.write("negative");
+    done:
+    b.str()
+}
+```
+
+Every jump a reducible control flow graph needs is one of these, and the code between a forward `goto` and its mark may be any statements. A region with more than one way in (an irreducible graph, as compiled code can have) is written as a state variable and a `loop` around a `match` on it, each arm setting the state and `continue`-ing.
 
 ### Slices
 

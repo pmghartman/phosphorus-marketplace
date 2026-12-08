@@ -180,6 +180,8 @@ speed += 0.5;
 name = "other";              // error: name is a let binding
 ```
 
+A `let` binding, a `view` parameter or anything reached through one fixes its value, including every field and element inside it. A `Shared<T>` handle's value is the handle, not the object it points to: through a `let` handle, or one reached through a view, the object's fields may be assigned and its `ref` methods called (`let p = new Player {}; p.hp = 5;`), while the handle itself cannot be replaced (`p = new Player {};` is an error). A write into a `T` through a handle that other threads hold is checked as Shared state says.
+
 ### Copy or reference
 
 Every argument is passed by copy unless you write `ref`. A copy belongs to the function, which may change it freely; the caller never sees the change. A `ref` parameter is a mutable reference to the caller's value.
@@ -212,7 +214,7 @@ Copies are explicit in cost: the compiler warns when a copy parameter is larger 
 
 A `T` passed to a `view T?` parameter is viewed where it is when `T` is a `Shared` or `Weak` handle or a `str`. For any other `T` the call makes a `T?` holding a copy of it, which for a `List`, a `Map` or a struct holding one copies the elements: take such a parameter as `view T` where it is never null, or keep the value in a `T?` to begin with.
 
-A `Shared<T>` handle passes as a `view T` (or as a `view` of a struct `T` extends): the callee reads the object the handle holds, with no copy, so `describe(player)` works whether `player` is a `Player` or a `Shared<Player>`. A `ref T` or copy `T` parameter still needs a `T` place or value.
+A `Shared<T>` handle passes as a `view T` (or as a `view` of a struct `T` extends): the callee reads the object the handle holds, with no copy, so `describe(player)` works whether `player` is a `Player` or a `Shared<Player>`. A `Shared<T>` place passes by `ref` as a `ref T` (`heal(ref w.target, 5)`): the callee changes the object the handle points to, not the handle, so a `let` handle will do, and the overlap rules above apply as to any `ref` argument. A `Shared<T>?` (or a `Shared<T>`) passes as a `view T?`: null stays null, and a present handle's object is read without counting a reference. A copy `T` parameter still needs a `T` value.
 
 ## Functions
 

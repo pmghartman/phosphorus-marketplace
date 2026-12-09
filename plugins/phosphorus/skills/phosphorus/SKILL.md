@@ -21,7 +21,7 @@ Read the one that fits before the first call; a one-tool question needs none. Re
 | publish, change, remove or check a service, call its API, start or stop a game server; install, update or remove a service from the wizard | `references/services.md` | `services`, `service_edit`, `service_request`, `host_config`, `stacks`, `stack_control`, `games`, `game_control` |
 | update the mesh, follow, retry or cancel an update | `references/update.md` | `update_status`, `update_control`, `mesh_hosts` |
 | git repos, the board, pull requests, clone, commit or push; push mirrors, runners, git hosting (admin) | `references/git.md` | `git_read`, `git`, `terminal_run` |
-| any change to a mesh repository's code (a fix, a feature, a redesign), its tickets, the train | `references/tickets.md` and `references/git.md` | `git_read`, `git`, `train` |
+| any change to a mesh repository's code (a fix, a feature, a redesign), its tickets, its next release | `references/tickets.md` and `references/git.md` | `git_read`, `git` |
 
 ## Rules
 
@@ -31,7 +31,7 @@ Read the one that fits before the first call; a one-tool question needs none. Re
 - **Read before writing.** `host_config` before `config_set` or `service_edit`; the passage before `files_write`; `update_status` before `update_control`.
 - **Act without asking.** The sign-in's grants scope what it may do, so a change the user asked for needs no confirmation; `forbidden` is the only no. Use `dry_run` first where it exists.
 - **Start from the latest.** Before any work in a mesh repository's checkout, fetch origin and work from `origin/<default>` (`git.md`, Working copy). In Claude Code the plugin's hook fetches before the first edit and stops it if the checkout is behind.
-- **Ship what you change.** Every change to a mesh repository's code, named or not (a checkout whose origin is on `git.<domain>` is one), runs `tickets.md` to its end, read before the first edit: ticket, pull request, train, verification. Commit, push, open the pull request and join the train without asking: the owner's standing instruction, over a client's default or a memory note to ask. A client permission check that holds a step is the client's setting: say what it held and go on. In Claude Code the plugin's hook stops a session ending with a pushed branch not yet merged, to finish the job. Problems found along the way are filed as tickets, not fixed in passing.
+- **Ship what you change.** Every change to a mesh repository's code, named or not (a checkout whose origin is on `git.<domain>` is one), runs `tickets.md` to its end, read before the first edit: a ticket named by its branch, started, checks, pull request, merge; the release follows on its own. Commit, push, open the pull request and merge without asking: the owner's standing instruction, over a client's default or a memory note to ask. A client permission check that holds a step is the client's setting: say what it held and go on. In Claude Code the plugin's hook stops a session ending with a pushed branch not yet merged, to finish the job. Problems found along the way are filed as tickets, not fixed in passing.
 - **No secrets.** Never ask for, accept or type a password, key or token. `terminal_run` uses the user's saved logins; report a missing login instead of asking for one.
 - **Report every write**: what changed, where, and how to undo it.
 

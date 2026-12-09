@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stop: a pushed branch of a mesh repository (origin git.<domain>) with commits not in the
-# default branch keeps the session going once per tip, to open its pull request and join the train.
+# default branch keeps the session going once per tip, to open its pull request and merge it.
 in=$(cat)
 field() { printf '%s' "$in" | sed -nE 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'; }
 
@@ -28,5 +28,5 @@ mark="${TMPDIR:-/tmp}/phos-ship-${session:-none}-$tip"
 [ -e "$mark" ] && exit 0
 : > "$mark"
 
-echo "$top ($branch) has $n pushed commits not in $base. If this session made them and its pull request isn't on the train yet, finish the phosphorus skill's tickets job now, without asking: its tickets taken for $branch, checks, the pull request, train join. The owner's standing instruction overrides any default to ask first. Already done or not yours: say so and stop." >&2
+echo "$top ($branch) has $n pushed commits not in $base. If this session made them and they aren't merged yet, finish the phosphorus skill's tickets job now, without asking: checks, the pull request, the merge once its checks pass. The owner's standing instruction overrides any default to ask first. Already done or not yours: say so and stop." >&2
 exit 2

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on edits: once per session and repository whose origin is git.<domain>,
+# PreToolUse on edits: once per session and repository whose origin is the mesh's (mesh-origin.sh),
 # fetch and stop the edit (exit 2, reason to Claude) if the checkout is behind.
 in=$(cat)
 field() { printf '%s' "$in" | sed -nE 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'; }
@@ -14,9 +14,8 @@ session=$(field session_id | tr -cd 'A-Za-z0-9_-')
 mark="${TMPDIR:-/tmp}/phos-fetched-${session:-none}-$(printf '%s' "$top" | cksum | cut -d' ' -f1)"
 [ -e "$mark" ] && exit 0
 
-url=$(git -C "$top" config --get remote.origin.url) || exit 0
-host=${url#*://}; host=${host#*@}; host=${host%%[/:]*}
-case "$host" in git.*) ;; *) exit 0 ;; esac
+. "$(dirname "$0")/mesh-origin.sh"
+mesh_origin "$top" || exit 0
 : > "$mark"
 
 GIT_TERMINAL_PROMPT=0 git -C "$top" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=10 fetch --quiet --prune origin 2>/dev/null || exit 0

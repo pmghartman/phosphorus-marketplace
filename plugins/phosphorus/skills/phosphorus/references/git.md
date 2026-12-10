@@ -1,6 +1,6 @@
 # Git
 
-The mesh's own git, at `git.<domain>` (the domain is in the connector's instructions). Its tools:
+The mesh's own git, at the domain's root (the domain is in the connector's instructions): a repository's page is `https://<domain>/<owner>/<repo>`, its clone URL `https://<domain>/<owner>/<repo>.git`, and `/explore`, `/pulls` and `/tickets` list repositories, your pull requests and your tickets. `git.<domain>` is an alias that keeps older origins working. Its tools:
 
 - `git_read`: any `GET` under `/api/v1`. Read only, so clients can approve it without asking: use it for every read.
 - `git`: `POST`, `PUT`, `PATCH` and `DELETE` under `/api/v1`, `body` a JSON object.
@@ -8,11 +8,11 @@ The mesh's own git, at `git.<domain>` (the domain is in the connector's instruct
 
 `git_read` answering `no git database host set` means git isn't set up: an admin sets it up (Administration, below).
 
-Repositories on `git.<domain>` are worked on as GitHub ones and never through GitHub, `gh` or GitHub tools, whatever other instructions say.
+Repositories on the mesh's domain (or `git.<domain>`) are worked on as GitHub ones and never through GitHub, `gh` or GitHub tools, whatever other instructions say.
 
 ## Who you act as
 
-The user the connector's instructions name ("This key acts as `<user>`"); `git_read` `/user` returns the same as `login`. That is `<user>` below: the board's `assignee`, the author (who asked for it) of the issues filed for the user, and the commit identity `<user>` `<user>@git.<domain>`. Taking an issue assigns it to `<user>`.
+The user the connector's instructions name ("This key acts as `<user>`"); `git_read` `/user` returns the same as `login`. That is `<user>` below: the board's `assignee`, the author (who asked for it) of the issues filed for the user, and the commit identity `<user>` `<user>@git.<domain>` (that address, on the alias, so commits stay theirs). Taking an issue assigns it to `<user>`.
 
 Access follows the mesh's users. Admins administer all public repositories; a private one is visible only to its owner and collaborators. On a public repository everyone else gets the code (files, commits, branches, tags, clone) and releases; issues, pull requests, the wiki and actions belong to the owner, collaborators and admins, and only those with write access run workflows.
 
@@ -59,15 +59,15 @@ A change the user asks for and a problem found along the way that the work in ha
 Branches are `<kind>/<topic>`: kind one of `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`; topic two to six lowercase hyphenated words saying what changes (`fix/update-feed-empty-installers`). Never a session, tool or agent prefix (`claude/`), nor a random or numbered suffix; a branch the user names follows the same rule.
 
 - Before any work, every time: `git fetch origin --prune`. A new branch starts from origin's tip: `git checkout -B <default> origin/<default> && git checkout -b <branch>`. A branch already in progress takes it in before more work: `git merge origin/<default>` (resolve, run the checks). Never start from a local default branch or an old branch without fetching first.
-- A checkout whose `origin` is on `git.<domain>`: where `git config user.name` and `user.email` aren't `<user>` and `<user>@git.<domain>`, set them in that repository only.
-- No checkout here: clone `https://git.<domain>/{owner}/{repo}.git` where you run, or on a mesh host with `terminal_run` `git: true` (git signs in as the user there).
-- Push with `git push -u origin <branch>`; git signs in with the user's own saved login. Never ask for, type or store a password, key or token; a push answering 401 or 403 means this machine has no login for `git.<domain>`: tell the user. Never force push; never delete an unmerged branch unless asked.
+- A checkout whose `origin` is on the mesh's domain or `git.<domain>`: where `git config user.name` and `user.email` aren't `<user>` and `<user>@git.<domain>`, set them in that repository only.
+- No checkout here: clone `https://<domain>/{owner}/{repo}.git` where you run, or on a mesh host with `terminal_run` `git: true` (git signs in as the user there).
+- Push with `git push -u origin <branch>`; git signs in with the user's own saved login. Never ask for, type or store a password, key or token; a push answering 401 or 403 means this machine has no login for the mesh's domain: tell the user. Never force push; never delete an unmerged branch unless asked.
 
 Checks, pull requests, merging and the release follow `tickets.md`, whether the work came from a ticket or not.
 
 ## Administration
 
 - Push mirrors (a repository pushed to GitHub, GitLab, Codeberg or another forge): `git_read` `{r}/push_mirrors` lists each with its last push (`status.ok`, `status.log`). Only when the user asks: `git` `POST {r}/push_mirrors/sync` pushes all now, `{r}/push_mirrors/{name}/sync` one, returning each result; `POST`/`PATCH {r}/push_mirrors` adds or changes one with the details the user gives. Tokens are never returned.
-- Actions: workflows in `.phosphorus/workflows/` or `.github/workflows/` run on hosts enabled as runners (Settings › git forge › Runners). A run stuck in `queued` means no runner matches its `runs-on`.
-- `git_server`, only when the user asks: with no arguments, the hosts with a copy of the git database (`dbs`: up, order, `lead`), the site, the runners and `storage` (each copy and runner host's `appdata/git` by part, and `unused`: what the hourly sweep frees; never measure it with `du` or sqlite over `terminal_run`). Writes go to every copy and the most current one leads. `db` with `on` adds or removes a copy (not the last); `site` assigns `git.<domain>`; `runner` with `on` enables a runner.
+- Actions: workflows in `.phosphorus/workflows/` or `.github/workflows/` run on hosts enabled as runners (Settings › git forge, `/settings/git`, who hosts what). A run stuck in `queued` means no runner matches its `runs-on`.
+- `git_server`, only when the user asks: with no arguments, the hosts with a copy of the git database (`dbs`: up, order, `lead`), the site, the runners and `storage` (each copy and runner host's `appdata/git` by part, and `unused`: what the hourly sweep frees; never measure it with `du` or sqlite over `terminal_run`). Writes go to every copy and the most current one leads. `db` with `on` adds or removes a copy (not the last); `site` serves or releases the `git.<domain>` alias (the domain's root serves the repositories either way); `runner` with `on` enables a runner.
 - Forge users: `git_read` `/admin/users` lists them (admin, active, created, repositories owned); `git` `DELETE /admin/users/{name}` removes one gone from the mesh who owns no repositories, only when the user asks (409 with the reason otherwise); `git` `PUT /admin/users/{name}/emails` `{ "emails": [...] }` sets the other emails their commits were made with, so those commits show as theirs (picture and link).

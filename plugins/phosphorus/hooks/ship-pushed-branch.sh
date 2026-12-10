@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop: a pushed branch of a mesh repository (origin git.<domain>) with commits not in the
+# Stop: a pushed branch of a mesh repository (origin the mesh's, mesh-origin.sh) with commits not in the
 # default branch keeps the session going once per tip, to open its pull request and merge it.
 in=$(cat)
 field() { printf '%s' "$in" | sed -nE 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'; }
@@ -9,9 +9,8 @@ printf '%s' "$in" | grep -qE '"stop_hook_active"[[:space:]]*:[[:space:]]*true' &
 dir=$(field cwd); [ -n "$dir" ] && [ -d "$dir" ] || exit 0
 top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 
-url=$(git -C "$top" config --get remote.origin.url) || exit 0
-host=${url#*://}; host=${host#*@}; host=${host%%[/:]*}
-case "$host" in git.*) ;; *) exit 0 ;; esac
+. "$(dirname "$0")/mesh-origin.sh"
+mesh_origin "$top" || exit 0
 
 branch=$(git -C "$top" symbolic-ref --short -q HEAD) || exit 0
 up=$(git -C "$top" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null) || exit 0

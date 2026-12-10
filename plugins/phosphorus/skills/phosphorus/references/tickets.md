@@ -1,6 +1,6 @@
 # Shipping a change
 
-Any change to a mesh repository's code runs this job to its end, a feature as much as a fix, whether or not the request named the mesh (a checkout whose origin is on `git.<domain>` is one). Commits, pushes, pull requests and merges need no question (SKILL.md, Ship what you change). Ask only what the request leaves open (which repository, a design choice).
+Any change to a mesh repository's code runs this job to its end, a feature as much as a fix, whether or not the request named the mesh (a checkout whose origin is on the mesh's domain or `git.<domain>` is one). Commits, pushes, pull requests and merges need no question (SKILL.md, Ship what you change). Ask only what the request leaves open (which repository, a design choice).
 
 Reads are `git_read`, writes `git`, paths under `{r}` = `/repos/{owner}/{repo}` (`git.md`). `<user>` is the user you act as. A `forbidden` answer is final: go on with the rest and name it in the report.
 
@@ -51,7 +51,7 @@ Clean up after your merge: `git fetch origin --prune`, delete merged local branc
 
 A repository whose release workflow (`{r}`'s `release_workflow` not null) declares `on: merged` (`quiet: 20m`, beside `workflow_dispatch`) releases on its own: that long after the last merge into its default branch that no release carries yet, the server dispatches it; in the repository the mesh runs, it then installs the release on every host. Nobody drives it.
 
-- See where it stands: `git_read` `{r}/releases/next`: `stage` (`idle`, `waiting`, `releasing`, `installing`, `failed`), `due_at` (ms, when the timer releases), `merges` (what it will carry), `run`, `version`, `note` and, when failed, `failed_in` (`releasing` or `installing`). The git app's Releases page shows the same with a countdown.
+- See where it stands: `git_read` `{r}/releases/next`: `stage` (`idle`, `waiting`, `releasing`, `installing`, `failed`), `due_at` (ms, when the timer releases), `merges` (what it will carry), `run`, `version`, `note` and, when failed, `failed_in` (`releasing` or `installing`). The repository's Releases page (`https://<domain>/<owner>/<repo>/releases`) shows the same with a countdown.
 - Writers can act on it: `git` `POST {r}/releases/next` `{ "action": "now" }` releases at once (a run already going is followed), `hold` stops the timer, `resume` starts it again. The quiet spell is the workflow file's to change.
 - The user wants the change on the mesh now: release now, then follow the run (`git_read` `{r}/actions/runs/{id}?wait=50&status=<last seen>`) and the install (`update.md`, `update_status`).
 - `failed`: read `note` and the run's failed steps. A code failure gets a small `fix/<topic>` pull request; the next merge starts the timer again. A failure outside the code (an upload, a runner or a host: a 503, `try again`, unreachable) is rerun: `git` `POST {r}/actions/runs/{id}/rerun` (a 409 naming busy runners' runs: wait on one, then rerun). An install that failed is finished by hand (`update.md`: `fetch`, `start`, follow it to done).

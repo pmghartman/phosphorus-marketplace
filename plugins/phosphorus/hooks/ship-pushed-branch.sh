@@ -27,5 +27,5 @@ mark="${TMPDIR:-/tmp}/phos-ship-${session:-none}-$tip"
 [ -e "$mark" ] && exit 0
 : > "$mark"
 
-echo "$top ($branch) has $n pushed commits not in $base. If this session made them and they aren't merged yet, finish the phosphorus skill's tickets job now, without asking: checks, the pull request, the merge once its checks pass. The owner's standing instruction overrides any default to ask first. Already done or not yours: say so and stop." >&2
+echo "$top ($branch) has $n pushed commits not in $base. If this session made them and they aren't merged yet, finish the phosphorus skill's ship job now: the pull request, its checks, up to date with $base, then ask the user once whether to merge and close it. Already done, already asked, or not yours: say so and stop." >&2
 exit 2

@@ -6,16 +6,16 @@ Reads are `git_read`, writes `git`, paths under `{r}` = `/repos/{owner}/{repo}` 
 
 The path is: look at open work, branch, pull request, checks, up to date with the default branch, ask, merge. The release follows on its own.
 
-## 1. The pull request is the work
+## 1. The ticket is the work
 
-Work happens on pull requests. A ticket is a note for work nobody is doing yet; you don't file one for work you are asked to do now.
+Work happens on tickets. A ticket not started has no branch (the API's issue, under `{r}/issues`); starting it gives it its branch on the same number, and from then on it is in progress (the API's pull request, under `{r}/pulls`); its merge finishes it. The site shows them in three lanes: Open, In progress, Done. You don't add a ticket for work you are asked to do now: open one from your branch.
 
-- **Size.** One pull request per coherent change: what the user asked for, with what it needs to work. Small related fixes go in the same pull request, not one each. Never commit to the default branch directly unless the user asks.
+- **Size.** One ticket per coherent change: what the user asked for, with what it needs to work. Small related fixes go in the same ticket, not one each. Never commit to the default branch directly unless the user asks.
 - **Look before you start.** `git_read` `{r}/pulls?state=open`: read the titles, branches and, for any that touch the same area, `{r}/pulls/{n}` (its `overlaps` and files). Work already open for the same thing: build on that branch or leave it to its author, and say so. After your first push, read your own pull request's `overlaps`.
-- **Talk on the pull request.** Where your change and another open one touch the same code or depend on each other, comment on theirs (`git` `POST {r}/issues/{n}/comments` `{ "body" }`), and on yours if it helps. A comment is for the people reading it: one to three plain sentences saying what overlaps and what you propose (merge order, who changes what). No logs, no headings, no "I noticed". Don't comment where there is nothing to settle.
-- **Link tickets.** The work covers an open ticket (`git_read` `{r}/issues?state=open&q={words}`, or the one the user named): put it in the pull request's `tickets` field, `closes` when the merge finishes it, `relates` when it is one step of it. Never write `Closes #n` in a body to link it.
-- **Tickets only when asked.** File one (`git` `POST {r}/issues` `{ "title", "body" }`) only when the user asks for it, or to record a security or data-loss problem you found and are not fixing. Title a short plain sentence; body two to four sentences: the problem and how anyone will know it is fixed. Other problems you find along the way go in your report, not in a ticket.
-- **Releases waiting on a plan.** A ticket whose steps land in several pull requests and must not reach the mesh half done: set `holds_release` on it (`PATCH {r}/issues/{n}` `{ "holds_release": true }`), only when the user wants that. Its last pull request closes it, which lets the release go.
+- **Talk on the ticket.** Where your change and another open one touch the same code or depend on each other, comment on theirs (`git` `POST {r}/issues/{n}/comments` `{ "body" }`), and on yours if it helps. A comment is for the people reading it: one to three plain sentences saying what overlaps and what you propose (merge order, who changes what). No logs, no headings, no "I noticed". Don't comment where there is nothing to settle.
+- **Start its ticket.** The work is an open ticket not started (`git_read` `{r}/lanes`, its `open` lane, or `{r}/issues?state=open&q={words}`, or the one the user named): start it rather than opening another, `git` `POST {r}/issues/{n}/move` `{ "to": "doing", "branch": "<kind>/<topic>" }`, which makes the branch at the default branch's tip and puts #n in progress on it; then fetch and check out that branch.
+- **New tickets only when asked.** File one not started (`git` `POST {r}/issues` `{ "title", "body" }`) only when the user asks for it, or to record a security or data-loss problem you found and are not fixing. Title a short plain sentence; body two to four sentences: the problem and how anyone will know it is fixed. Other problems you find along the way go in your report, not in a ticket.
+- **Releases waiting on a ticket.** Work that lands in several tickets and must not reach the mesh half done: file one ticket for the whole and set `holds_release` on it (`PATCH {r}/issues/{n}` `{ "holds_release": true }`), only when the user wants that; close it when the last piece merges, which lets the release go.
 
 ## 2. Branch and checks
 
@@ -29,10 +29,10 @@ Work happens on pull requests. A ticket is a note for work nobody is doing yet; 
 
 Open the pull request at the first push, so others see the work while it is going.
 
-1. Open it: `git` `POST {r}/pulls` `{ "title", "body", "head": "<branch>", "base", "tickets": [{ "number", "kind" }] }`, the body one or two lines on the change, `tickets` only when one applies.
+1. Open it (a started ticket already is: `PATCH {r}/pulls/{n}` `{ "title", "body" }` if its words need changing): `git` `POST {r}/pulls` `{ "title", "body", "head": "<branch>", "base" }`, the body one or two lines on the change.
 2. Make it ready: up to date with the default branch (`behind_by` 0 on `{r}/pulls/{n}`; else `POST {r}/pulls/{n}/update`, or merge `origin/<default>` on the branch and resolve), its checks passed on that head, and the change verified on your side (the checks from the rules file, and the behaviour where it can be seen). Concerns raised on it answered.
 3. Ask the user once, with your ask tool: **Merge and close #n?** (buttons Merge, Not yet), naming in one line what it changes and that it ships in the next release. No answer, or Not yet: leave it open, ready, and say so in the report. Merge only on their yes, or without asking when the user said so for this work in advance.
-4. Merge: `git` `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }`. A repository with pull request checks (a `pull_request` workflow) runs them on the head merged with the default branch, again each time that branch moves, and the merge waits for them. Its 409 says what to do:
+4. Merge: `git` `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }` (the lanes' `POST {r}/issues/{n}/move` `{ "to": "done" }` is the same). A repository with pull request checks (a `pull_request` workflow) runs them on the head merged with the default branch, again each time that branch moves, and the merge waits for them. Its 409 says what to do:
    - a run `on this pull request merged with` the base still going: wait on it (`git_read` `{r}/actions/runs/{id}?wait=50`), then merge again;
    - `no checks ran` or `has no run`, or the branch is behind: `POST {r}/pulls/{n}/update` brings it up to date and starts them;
    - a failed run: read it (`git_read` `{r}/actions/runs/{id}/logs?failed=1`), fix, push, wait, merge;
@@ -47,7 +47,7 @@ Every repository with a release workflow (`{r}`'s `release_workflow` not null: a
 
 - **2 minutes after the last merge** not yet released, the server dispatches the release workflow. Merges close together go out in one release.
 - **One release at a time.** A merge while a release runs waits for the next one. In the repository the mesh runs, the next release also waits until the mesh has finished installing the previous one, so installs never overlap.
-- **Held while a plan is half done.** An open ticket with `holds_release` and a merged pull request holds the timer (`held_by`) until the ticket closes. A writer's `hold` holds it too.
+- **Held while work is half done.** An open ticket with `holds_release` and a merged pull request holds the timer (`held_by`) until the ticket closes. A writer's `hold` holds it too.
 - Nobody drives it: after the merge, report when it releases and stop, unless the user wants it on the mesh now.
 
 - See where it stands: `git_read` `{r}/releases/next`: `stage` (`idle`, `waiting`, `releasing`, `installing`, `failed`), `due_at` (ms, when it releases; null while held, while `held_by` names tickets, or while the previous install runs), `merges` (what it will carry), `run`, `version`, `note` and, when failed, `failed_in` (`releasing` or `installing`). The repository's Pull requests page shows the same with a countdown.

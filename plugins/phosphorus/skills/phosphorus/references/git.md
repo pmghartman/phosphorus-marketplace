@@ -1,6 +1,6 @@
 # Git
 
-The mesh's own git, at the domain's root (the domain is in the connector's instructions): a repository's page is `https://<domain>/<owner>/<repo>`, its clone URL `https://<domain>/<owner>/<repo>.git`, and `/explore` and `/pulls` list repositories and your pull requests (a repository's Pull requests page is its work in lanes: Open plans, In progress, Done). `git.<domain>` is an alias that keeps older origins working. Its tools:
+The mesh's own git, at the domain's root (the domain is in the connector's instructions): a repository's page is `https://<domain>/<owner>/<repo>`, its clone URL `https://<domain>/<owner>/<repo>.git`, and `/explore` and `/pulls` list repositories and your tickets (a repository's Tickets page is its work in lanes: Open, In progress, Done). `git.<domain>` is an alias that keeps older origins working. Its tools:
 
 - `git_read`: any `GET` under `/api/v1`. Read only, so clients can approve it without asking: use it for every read.
 - `git`: `POST`, `PUT`, `PATCH` and `DELETE` under `/api/v1`, `body` a JSON object.
@@ -12,7 +12,7 @@ Repositories on the mesh's domain (or `git.<domain>`) are worked on as GitHub on
 
 ## Who you act as
 
-The user the connector's instructions name ("This key acts as `<user>`"); `git_read` `/user` returns the same as `login`. That is `<user>` below: the author of the pull requests and tickets you open, and the commit identity `<user>` `<user>@git.<domain>` (that address, on the alias, so commits stay theirs).
+The user the connector's instructions name ("This key acts as `<user>`"); `git_read` `/user` returns the same as `login`. That is `<user>` below: the author of the tickets you open, and the commit identity `<user>` `<user>@git.<domain>` (that address, on the alias, so commits stay theirs).
 
 Access follows the mesh's users. Admins administer all public repositories; a private one is visible only to its owner and collaborators. On a public repository everyone else gets the code (files, commits, branches, tags, clone) and releases; issues, pull requests, the wiki and actions belong to the owner, collaborators and admins, and only those with write access run workflows.
 
@@ -25,7 +25,7 @@ Read with `git_read`: `/repos/search?q=`, `/user/repos` (the ones you own), `/us
 Write with `git`:
 
 - Tickets and comments: Tickets, below.
-- Tickets in progress (the API's pull requests): `POST {r}/pulls` `{ "title", "body", "head", "base" }`; `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }` returns the merge commit's `sha`, or 409 saying why: `run #<id> (<name>) failed on this pull request's head; fix it or re-run it before merging`, `run #<id> (<name>) is still queued|running; wait for it before merging`, `the branch is behind <base>: update it (Update branch, or POST pulls/<n>/update) and merge once its checks pass` (the head lacks the base's tip, so its checks never ran on what the merge makes), or `conflicts in <files>`. `POST {r}/pulls/{n}/update` `{}` brings a branch behind its base up to date on the forge: it commits `Merge branch '<base>' into <head>` on the branch, a push like any other, so its checks run again; it answers the new head's `sha`, or 409 `conflicts in <files>` with nothing changed (resolve those on the branch by hand). Then wait on the checks and merge. `DELETE {r}/branches/{branch}`.
+- Tickets in progress (the API's pull requests; to people they are tickets): `POST {r}/pulls` `{ "title", "body", "head", "base" }`; `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }` returns the merge commit's `sha`, or 409 saying why: `run #<id> (<name>) failed on this pull request's head; fix it or re-run it before merging`, `run #<id> (<name>) is still queued|running; wait for it before merging`, `the branch is behind <base>: update it (Update branch, or POST pulls/<n>/update) and merge once its checks pass` (the head lacks the base's tip, so its checks never ran on what the merge makes), or `conflicts in <files>`. `POST {r}/pulls/{n}/update` `{}` brings a branch behind its base up to date on the forge: it commits `Merge branch '<base>' into <head>` on the branch, a push like any other, so its checks run again; it answers the new head's `sha`, or 409 `conflicts in <files>` with nothing changed (resolve those on the branch by hand). Then wait on the checks and merge. `DELETE {r}/branches/{branch}`.
 - Releases: `POST {r}/releases/next` `{ "action": "now"|"hold"|"resume" }` (writers; `ship.md`, The release).
 - Actions: `POST {r}/actions/workflows/{file}/dispatches` `{ "ref", "inputs" }` returns the run's `id` (as `{ "id", "following": true }` where that workflow is already queued or running on the same ref with the same inputs: that run's `id`, nothing new started); `POST {r}/actions/runs/{id}/cancel` or `/rerun`; `DELETE {r}/actions/runs/{id}` (a finished run); `POST {r}/actions/runs/delete` clears finished runs (`ids`, or `before` ms, `status`, `workflow`; `git_read` `GET` with that query counts them first).
 - Wiki: `POST {r}/wiki/new` and `PATCH {r}/wiki/page/{name}` with `title` and `content_base64`.
@@ -42,7 +42,7 @@ A ticket is the unit of work (`ship.md`). Not started, it has no branch and the 
 - `git_read` `{r}/lanes` (one repository) or `/user/lanes` (every one you are a member of): `open` (not started), `doing` (in progress) and `done` (two weeks of merged and closed), each card `repo`, `number`, `title`, `plan` (true: not started), `state`, `merged`, `branch`, `checks`, `behind_by`, `conflict`, `ready` (a merge goes through now), `waits` (why not) and `released` (the tag that carried a merge, "" until one does).
 - `POST {r}/issues/{n}/move` `{ "to": "doing" | "done" | "open", "branch" }`, writers: `doing` starts a ticket (its branch, from the default branch's tip, `branch` or `feat/` and its title's first words; one already pushed is taken), `done` merges one in progress as `merge` does (409 says why not) or closes one not started, `open` reopens a closed one that never merged.
 - One in progress carries `overlaps` (others into the same base changing the same files: `number`, `title`, `branch`, `user`, `files`).
-- `POST {r}/issues` `{ "title", "body", "assignees", "holds_release" }` files one not started, only when the user asks (`ship.md`). `PATCH {r}/issues/{n}` `{ "title", "body", "assignees", "state", "holds_release" }`. `DELETE {r}/issues/{n}` removes one not started for good (the repository's owner or an admin), only when the user asks.
+- `POST {r}/issues` `{ "title", "body", "assignees", "holds_release" }` files one not started, only when the user asks, a plan included (`ship.md`, Plans are tickets): the title plain, the body plain sentences or, for a plan, markdown. `PATCH {r}/issues/{n}` `{ "title", "body", "assignees", "state", "holds_release" }`. `DELETE {r}/issues/{n}` removes one not started for good (the repository's owner or an admin), only when the user asks.
 - Comments work on both: `POST {r}/issues/{n}/comments` `{ "body" }`. Keep them short and for people (`ship.md`, Talk on the ticket).
 
 ## Working copy
@@ -54,7 +54,7 @@ Branches are `<kind>/<topic>`: kind one of `feat`, `fix`, `docs`, `refactor`, `p
 - No checkout here: clone `https://<domain>/{owner}/{repo}.git` where you run, or on a mesh host with `terminal_run` `git: true` (git signs in as the user there).
 - Push with `git push -u origin <branch>`; git signs in with the user's own saved login. Never ask for, type or store a password, key or token; a push answering 401 or 403 means this machine has no login for the mesh's domain: tell the user. Never force push; never delete an unmerged branch unless asked.
 
-Checks, pull requests, merging and the release follow `ship.md`, whether the ticket was started from the lanes or opened from a branch.
+Checks, tickets in progress, merging and the release follow `ship.md`, whether the ticket was started from the lanes or opened from a branch.
 
 ## Administration
 

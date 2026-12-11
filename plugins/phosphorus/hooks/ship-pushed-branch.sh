@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stop: a pushed branch of a mesh repository (origin the mesh's, mesh-origin.sh) with commits not in the
-# default branch keeps the session going once per tip, to open its pull request and merge it.
+# default branch keeps the session going once per tip, to open its ticket and merge it.
 in=$(cat)
 field() { printf '%s' "$in" | sed -nE 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'; }
 
@@ -27,5 +27,5 @@ mark="${TMPDIR:-/tmp}/phos-ship-${session:-none}-$tip"
 [ -e "$mark" ] && exit 0
 : > "$mark"
 
-echo "$top ($branch) has $n pushed commits not in $base. If this session made them and they aren't merged yet, finish the phosphorus skill's ship job now: the pull request, its checks, up to date with $base, then ask the user once whether to merge and close it. Already done, already asked, or not yours: say so and stop." >&2
+echo "$top ($branch) has $n pushed commits not in $base. If this session made them and they aren't merged yet, finish the phosphorus skill's ship job now: its ticket, the checks, up to date with $base, then ask the user once whether to merge and close it. Already done, already asked, or not yours: say so and stop." >&2
 exit 2

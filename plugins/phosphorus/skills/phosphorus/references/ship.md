@@ -4,7 +4,7 @@ Any change to a mesh repository's code runs this job, a feature as much as a fix
 
 Reads are `git_read`, writes `git`, paths under `{r}` = `/repos/{owner}/{repo}` (`git.md`). `<user>` is the user you act as. A `forbidden` answer is final: go on with the rest and name it in the report.
 
-The path is: look at open work, branch, ticket, checks, up to date with the default branch, ask, merge. The release follows on its own.
+The path is: look at open work, branch, ticket, checks, ask, merge (one call: the forge brings the branch up to date and waits for its checks itself). The release follows on its own.
 
 ## 1. The ticket is the work
 
@@ -33,13 +33,12 @@ Speak of tickets, never pull requests: to the user, in comments, titles and repo
 Open the ticket at the first push, so others see the work while it is going.
 
 1. Open it (the API's pull request; a started ticket already is one: `PATCH {r}/pulls/{n}` `{ "title", "body" }` if its words need changing): `git` `POST {r}/pulls` `{ "title", "body", "head": "<branch>", "base" }`, the body one or two lines on the change.
-2. Make it ready: up to date with the default branch (`behind_by` 0 on `{r}/pulls/{n}`; else `POST {r}/pulls/{n}/update`, or merge `origin/<default>` on the branch and resolve), its checks passed on that head, and the change verified on your side (the checks from the rules file, and the behaviour where it can be seen). Concerns raised on it answered.
+2. Make it ready: the change verified on your side (the checks from the rules file, and the behaviour where it can be seen), no conflicts with the default branch (else merge `origin/<default>` on the branch, resolve, run the checks, push), and concerns raised on it answered. Being behind and checks still going are the merge's to wait out (step 4): don't call update or wait on runs for them.
 3. Ask the user once, with your ask tool: **Merge and close #n?** (buttons Merge, Not yet), naming in one line what it changes and that it ships in the next release. No answer, or Not yet: leave it open, ready, and say so in the report. Merge only on their yes, or without asking when the user said so for this work in advance.
-4. Merge: `git` `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }` (the lanes' `POST {r}/issues/{n}/move` `{ "to": "done" }` is the same). A repository with pull request checks (a `pull_request` workflow) runs them on the head merged with the default branch, again each time that branch moves, and the merge waits for them. Its 409 says what to do:
-   - a run `on this pull request merged with` the base still going: wait on it (`git_read` `{r}/actions/runs/{id}?wait=50`), then merge again;
-   - `no checks ran` or `has no run`, or the branch is behind: `POST {r}/pulls/{n}/update` brings it up to date and starts them;
-   - a failed run: read it (`git_read` `{r}/actions/runs/{id}/logs?failed=1`), fix, push, wait, merge;
-   - conflicts: `git fetch origin && git merge origin/<default>` on the branch, resolve, run the checks, push.
+4. Merge with one call: `git` `POST {r}/pulls/{n}/merge` `{ "delete_branch_after_merge": true }` (the lanes' `POST {r}/issues/{n}/move` `{ "to": "done" }` is the same). A 200 is merged. A 202 (`queued`, `waits`, `run`) means the forge brings the branch up to date and merges on its own, as you, once its checks pass (a repository with pull request checks runs them on the head merged with the default branch, again each time that branch moves): report it as merging and stop; don't poll, call update or wait on runs. If its checks then fail or an update conflicts, the forge drops the merge with a comment on the ticket. Only a 409 needs you:
+   - a failed run: read it (`git_read` `{r}/actions/runs/{id}/logs?failed=1`), fix, push, and ask the merge again;
+   - conflicts: `git fetch origin && git merge origin/<default>` on the branch, resolve, run the checks, push, and ask again;
+   - a workflow on the default branch that doesn't parse, or rights you lack: say so in the report.
 5. The merge closes the tickets it `closes`.
 
 Clean up after your merge: `git fetch origin --prune`, delete merged local branches.
@@ -61,4 +60,4 @@ Every repository with a release workflow (`{r}`'s `release_workflow` not null: a
 
 ## Report
 
-Lead with the result: merged, and the version on the mesh or when it releases (`releases/next`); or ready and waiting for the user's merge; or where it stopped and why. Then one line per ticket (#n, linked tickets, merge commit), plans filed as tickets, comments left on others' tickets, problems found and not fixed, decisions asked, calls refused.
+Lead with the result: merged, and the version on the mesh or when it releases (`releases/next`); or merging once its checks pass (a 202); or ready and waiting for the user's merge; or where it stopped and why. Then one line per ticket (#n, linked tickets, merge commit), plans filed as tickets, comments left on others' tickets, problems found and not fixed, decisions asked, calls refused.

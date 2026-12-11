@@ -4,5 +4,5 @@
   },
   "description": "Phosphorus mesh skill: hosts, services, files, terminals, git, chat. Pairs with your mesh's connector.",
   "name": "phosphorus",
-  "version": "5.26.2"
+  "version": "5.26.3"
 }

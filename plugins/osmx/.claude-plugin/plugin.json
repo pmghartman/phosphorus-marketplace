@@ -1,0 +1,9 @@
+{
+  "name": "osmx",
+  "version": "1.0.328",
+  "description": "OSMX, the Bismuth capability microkernel and its modular userland: build, test, benchmark and deploy it on a Raspberry Pi 5 and x86-64. Updated with every change to the skill.",
+  "author": {
+    "name": "OSMX"
+  },
+  "homepage": "https://philab.io/ryan/osmx"
+}

@@ -62,6 +62,18 @@ osupdate revert NAME          # the previous copy, then the boot archive's
 
 Build the program on its own with `bic build --target uefi --arch arm64 -I . -o NAME.efi user/NAME/main.bi` and serve it the same way. osupdate checks that the file is a PE for this processor, and its SHA256 when one is given. It keeps the copy in `/disk/osmx/bin`, binds it over `/bin/NAME` and restarts the running services whose `exec` is `/bin/NAME`. At boot, `overrides.svc` binds the overrides again. Revert them before installing a whole system that already contains the change, so the newer boot-archive copy isn't hidden.
 
+## Updating the whole system from OSMX (boot slots)
+
+Once `pi5-tryboot.sh install` has run with mmcblk0p3 as /disk, the boot partition holds `osmx/boot.cfg` and two slots (`a.efi`/`a.ird`, `b.efi`/`b.ird`), each in one run of sectors that `trial.conf`'s `slotrun=` lines give OSMX. From OSMX:
+
+```
+osupdate system http://MULAB02:18096/esp-arm64   # URL/EFI/BOOT/BOOTAA64.EFI and URL/osmx/initrd
+osupdate slots                                   # what each slot holds; boot/try/tried/failed
+osupdate boot a|b|none                           # which slot later boots start (none: stage 0)
+```
+
+`system` writes the build into the slot not running, reads it back, sets `try=` and reboots. Stage 0 (the kernel `install` put at `EFI/BOOT/BOOTAA64.EFI`) turns `try=X` into `tried=X` and starts `osmx/X.efi` through the firmware's LoadImage. If bootok confirms that boot, it promotes the slot (`boot=X`). A trial that does not confirm resets back into stage 0 (the kernel keeps the tryboot flag off for slot trials). Stage 0 then records `failed=X` and starts the previous `boot=`. Debian (tryboot) remains the last resort for boots that never confirm. A Debian `install` resets `boot.cfg` so that the freshly installed stage 0 boots. Serve a build with `python3 -m http.server --directory build` and point at `.../esp-arm64`. The stage-0 log lines (`osmx: stage 0 ...`) show in `pi5-tryboot.sh log`.
+
 ## Testing and benchmarking on the Pi
 
 Over `ssh $O root@10.10.10.1`:

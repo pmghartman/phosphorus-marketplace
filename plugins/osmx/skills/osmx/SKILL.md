@@ -46,8 +46,8 @@ Work in a clone of your own on mulab-02 (`git clone https://philab.io/ryan/osmx.
 | `kernel/` | Shared and x86-64 kernel (`main`, `code`, `percpu`, `trap`, `sched`, `ipc`, `vspace`, `cspace`, `destroy`, `invoke`, `futex`, `root`, `kexec`) |
 | `kernel/arm64/` | AArch64: `main`, `code`, `trap`, `stubs.S` (trap entry, IPC fastpath; `stubs.bi` is generated), `vspace`, `mmu`, `gic`, `percpu`, `trial.bi` (Pi trial boot), `fw`, `rtc`, `con`, `vdso_bytes.bi` |
 | `lib/` | `os`, `sys`, `fsserver`, `ring`, `pager`, `pci`, `mmio`, `net` (TCP/IP, WireGuard mesh), `netd` (client), `sdhci` (Pi SD), `sqfs*` (the /disk filesystem), `vcmbox` (VideoCore mailbox), `users`, `config`, `theme`, `gfx`, `text`, GPU and NIC drivers |
-| `user/` | `init` (root task, VFS, pager), `svcd` and `svc`, `sh` (bsh, the shell), `netd`, `net`, `sqfsd`, `tmpfs`, `osupdate`, `bootok`, `vcmbox`, `sshd`, `users`, `desktop`, `afterglow`, `vncd`, `usbinput`, `ostest`, `bench`, `sqfs_test`, `coreutils`, `opm`, `rice` and more |
-| `etc/` | `services/*.svc` (svcd manifests), `profile.bsh`, `motd` |
+| `user/` | `init` (root task, VFS, pager), `svcd` and `svc`, `osh` (the shell, also /bin/sh), `netd`, `net`, `sqfsd`, `tmpfs`, `osupdate`, `bootok`, `vcmbox`, `sshd`, `users`, `desktop`, `afterglow`, `vncd`, `usbinput`, `ostest`, `bench`, `sqfs_test`, `coreutils`, `opm`, `rice` and more |
+| `etc/` | `services/*.svc` (svcd manifests), `osh/start.osh`, `motd` |
 | `tools/` | `build.sh` (x86-64), `build-arm64.sh`, `pi5-tryboot.sh`, `pi5-repart.sh`, `pi5/` (trial.conf, UEFI watchdog patches, disk files), `drive.py` (QEMU driver), `arm64-stubs.py`, `check-arm64-vregs.sh`, `osmiumd/`, `offer-update.py` |
 | `tools/claude-skill/osmx/` | This skill. Update it in the same ticket as a change that makes it wrong |
 

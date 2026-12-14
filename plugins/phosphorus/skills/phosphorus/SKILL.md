@@ -1,11 +1,11 @@
 ---
 name: phosphorus
-description: "Operates the user's live, self-hosted Phosphorus mesh through the Phosphorus connector's tools. Use whenever the user names phosphorus or the mesh, one of its hosts, or asks about their own servers, homelab or tailnet, even without saying \"phosphorus\": a host up, down, slow or full; services or game servers on the mesh; installing, moving or removing a self-hosted service or app; files in mesh shares; running a command on a host; host logs; the mesh's git; any change to a mesh repository's code, phosphorus's own included (a fix, a feature, a redesign, its issues), also in a local checkout whose origin is the mesh's domain or git.<domain> when the request never names the mesh, through merge, release and the mesh update; the mesh chat; a mesh update."
+description: "Operates the user's live, self-hosted Phosphorus mesh through the Phosphorus connector's tools. Use whenever the user names phosphorus or the mesh, one of its hosts, or asks about their own servers, homelab or tailnet, even without saying \"phosphorus\": a host up, down, slow or full; services or game servers on the mesh; installing, moving or removing a self-hosted service or app; files on a host; running a command on a host; host logs; the mesh's git; any change to a mesh repository's code, phosphorus's own included (a fix, a feature, a redesign, its issues), also in a local checkout whose origin is the mesh's domain or git.<domain> when the request never names the mesh, through merge, release and the mesh update; the mesh chat; a mesh update."
 ---
 
 # Phosphorus
 
-Phosphorus is a mesh of the user's own machines on one tailnet. Each machine running it is a **host**: it can share folders, publish web services and game servers, run terminals, write logs, and run installed services (such as Immich). The Phosphorus connector covers the whole mesh from any host and signs in as the user.
+Phosphorus is a mesh of the user's own machines on one tailnet. Each machine running it is a **host**: its whole drive is reachable through the user's saved login for it, and it can publish web services and game servers, run terminals, write logs, and run installed services (such as Immich). The Phosphorus connector covers the whole mesh from any host and signs in as the user.
 
 The mesh is one site at its domain's root (the connector's instructions name it): `/` home, `/hosts` and `/hosts/<host>`, `/streaming` (every host's desktop and apps; `/streaming/<host>` streams its screen, `/streaming/<host>/apps/<app>` an app), `/services` (game servers included) and `/services/<host>/<name>`, `/services/new` (the store), `/files`, `/messages` (chat), `/settings` and `/settings/<section>`, and the git forge's pages: `/<owner>/<repo>` and below, `/explore`, `/pulls`. Link the user to these addresses; `git.<domain>` still answers as an alias of the forge's. Its instructions name the mesh's address, the user the key acts as (admin or not), the saved host logins, the scopes a connector was granted and the tools withheld from this key: don't offer a withheld action, say an admin can do it. Tool names may have a prefix (`mcp__phosphorus__`, `Phosphorus:`). Each tool's description is its reference; this skill says how to combine them.
 
@@ -27,9 +27,9 @@ Read the one that fits before the first call; a one-tool question needs none. Re
 
 ## Rules
 
-- **Use Phosphorus tools for mesh resources.** Hosts, shares, services, terminals, logs, git and chat only through them. "Files" means mesh shares and "chat" the mesh chat unless the user says otherwise. Other connectors are fine for other tasks.
+- **Use Phosphorus tools for mesh resources.** Hosts, files, services, terminals, logs, git and chat only through them. "Files" means files on the mesh's hosts and "chat" the mesh chat unless the user says otherwise. Other connectors are fine for other tasks.
 - **Use real host names** from `mesh_hosts`, once per session; never guess or shorten them. A device with `phosphorus: false` can't be managed; say so.
-- **Batch and keep calls narrow.** Load the tools a job needs (the table's last column) in one tool search, by name (`select:` with their full names), never by a keyword that loads them all, and run independent reads in one parallel batch. Prefer the cheap call: `host_stats` with no host before one host, `files` `search` over walking `list`, a `services` check over curl in `terminal_run`, `host_logs` filtered by `level`, `match`, `since`, `git_read` for every git read.
+- **Batch and keep calls narrow.** Load the tools a job needs (the table's last column) in one tool search, by name (`select:` with their full names), never by a keyword that loads them all, and run independent reads in one parallel batch. Prefer the cheap call: `host_stats` with no host before one host, `files` `list` with `match` from a likely folder over walking it level by level, a `services` check over curl in `terminal_run`, `host_logs` filtered by `level`, `match`, `since`, `git_read` for every git read.
 - **Read before writing.** `host_config` before `config_set` or `service_edit`; the passage before `files_write`; `update_status` before `update_control`.
 - **Act without asking.** The sign-in's grants scope what it may do, so a change the user asked for needs no confirmation; `forbidden` is the only no. One exception: merging a ticket waits for the user's yes (`ship.md`). Use `dry_run` first where it exists.
 - **Start from the latest.** Before any work in a mesh repository's checkout, fetch origin and work from `origin/<default>` (`git.md`, Working copy). In Claude Code the plugin's hook fetches before the first edit and stops it if the checkout is behind.
@@ -47,7 +47,7 @@ Failed calls return `code: message`.
 
 - `bad_input`: fix the arguments from the message; never retry unchanged.
 - `not_found`: re-list (`mesh_hosts`, `services`, `files` `list`) instead of guessing.
-- `forbidden`: final for this key. It lacks the right (share perm, admin, saved login, or a connector scope: `<tool> needs <scope>, not in this connector's scopes`). Say what is missing and stop; never work around it with another tool, path or sign-in.
+- `forbidden`: final for this key. It lacks the right (admin, saved login, or a connector scope: `<tool> needs <scope>, not in this connector's scopes`). Say what is missing and stop; never work around it with another tool, path or sign-in.
 - `unreachable`: the host is down or off the tailnet; check `mesh_hosts` `health: true`, and `host_logs` on another host.
 - `conflict`: the message says what has to happen first; do that, don't retry blindly.
 - `key refused` (HTTP 401): the sign-in was revoked or invalidated by a password change. The user signs in again from the connector.

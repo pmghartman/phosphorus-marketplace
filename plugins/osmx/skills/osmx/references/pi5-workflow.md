@@ -20,6 +20,7 @@ O="-o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnown
 - Debian → OSMX: a plain `sudo reboot`. OSMX answers as `root@10.10.10.1` about 55 s later (`uname -a` shows `osmx osmx 1.0.0 aarch64`).
 - OSMX → OSMX: `vcmbox reboot`.
 - Root on OSMX takes mulab-02's key, from `/disk/etc/ssh/authorized_keys`.
+- sshd and vncd are svcd services of the boot archive (`tools/pi5/boot/etc/services`, added by `tools/build-arm64.sh`), not started by `/disk/etc/diskcheck.osh`: `svc restart sshd` brings sshd back, and nothing on `/disk` can keep it from starting.
 
 ## Building and installing a whole system (kernel, init, svcd, …)
 

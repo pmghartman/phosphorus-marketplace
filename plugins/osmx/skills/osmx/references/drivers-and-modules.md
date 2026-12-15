@@ -52,7 +52,7 @@ Services on the Pi: `run` (tmpfs /run), `bus` (busd), `net` (netd), `usbinput`, 
 
 ## Drivers, SHM, and Linux Ports
 
-- **Filesystem servers**: Subclass `fsserver.Server` (`lib/fsserver.bi`) and call `serve(server, mountpoint, name)` (examples: `user/tmpfs/`, `user/diskfs/`, `user/netd/`).
+- **Filesystem servers**: Subclass `fsserver.Server` (`lib/fsserver.bi`) and call `serve(server, mountpoint, name)` (examples: `user/tmpfs/`, `user/gsmd/`, `user/netd/`; the disk is `sqfsd`, which init starts as `sqfsd --auto /disk`).
 - **SHM rings & user pagers**: Use `lib/ring.bi` (`0`-syscall SPSC rings over `PROC_SHM_*`) and `lib/pager.bi` (`PROC_PAGER_ATTACH` / `WAIT` / `RESOLVE`).
 - **Hardware access**: Use PCIe ECAM via `lib/pci.bi`, fenced accesses via `lib/mmio.bi`, and `os.allocDma()` / `os.mapDevice()` / `os.irq*()`.
 - **Porting Linux drivers**: Use `ryan/bisect` to translate Linux C driver sources to Bismuth, then adapt device/DMA/MMIO calls to `lib/{pci,mmio,os}.bi` and poll with `s.yieldNow()`.

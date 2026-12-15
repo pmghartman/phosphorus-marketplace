@@ -257,14 +257,11 @@ runs the final stage of `-O2` on each function, with one round of the
 loop pipeline instead of two: loop simplification, LICM, rotation,
 unrolling, strength reduction, bounds-check elimination and loop
 versioning, if-conversion, tail-recursion elimination, recursive
-self-inlining and loop vectorization. What it leaves to `-O2` is everything that works on the
-whole program (argument and return-value propagation, devirtualization,
-closure specialization, the larger inlining budgets and the second
-inlining round) and SLP vectorization, which counts on calls having been
-inlined: a vector load of a struct argument that the caller of an
-out-of-line function has just written field by field is not forwarded
-from the store buffer, and the ray tracer ran three times slower at
-`-O1` with it. `-O1` costs compile time for that: the compiler itself
+self-inlining, loop vectorization and SLP vectorization. What it leaves
+to `-O2` is everything that works on the whole program (argument and
+return-value propagation, devirtualization, closure specialization, the
+larger inlining budgets and the second inlining round). `-O1` costs
+compile time for that: the compiler itself
 builds in 8.4 s at `-Og`, 22.8 s at `-O1` and 34 s at `-O2` (4 cores),
 and the bic built at `-O1` compiles within 6% of the one built at `-O2`
 (it took 1.8 times as long before `-O1` inlined). `-Og`
@@ -336,7 +333,7 @@ Passes that matter most for library-heavy code:
 - **Short cycles of small functions** (up to four) are inlined into each other (never a
   function into itself; `RecursiveInline` does that), so the four glue
   functions that drop a tree of `Shared` nodes become one recursive drop.
-- **SLP vectorization** (`slp.bi`), last in the `-O2`/`-O3` pipeline on
+- **SLP vectorization** (`slp.bi`), last in the pipeline from `-O1` up on
   x86-64 (`opt.Ctx.vectorize`; the driver turns it off for arm64). Seeds
   are float stores to consecutive offsets from one pointer (four `f32`s
   become an `f32x4`, two an `f32x2`, two `f64`s an `f64x2`; a `vec3`'s
@@ -354,7 +351,12 @@ Passes that matter most for library-heavy code:
   proves independent; a lane used before its vector exists stays scalar,
   and lanes used outside the tree are extracted (lane 0 is free). A cost
   model counts the instructions saved against the splats, builds and
-  extracts added. `vec2`/`vec4` arithmetic, `mat4 * vec4` and n-body's
+  extracts added. One kind of consecutive loads stays scalar: those in the
+  entry block of an aggregate argument passed by value. Its caller has
+  just written that memory, usually a field at a time, and a wide load is
+  not forwarded from narrower stores still in the store buffer: it waits
+  for them to retire (the ray tracer's sphere test, which `-O1` leaves out
+  of line, ran three times slower for one). `vec2`/`vec4` arithmetic, `mat4 * vec4` and n-body's
   velocity updates become `mulps`/`addps`/`subps` on whole vectors.
 - **Loop vectorization** (`loopvec.bi`), just before SLP. An innermost
   one-block counted loop (as rotation leaves it; with bounds checks, the
@@ -417,6 +419,17 @@ Passes that matter most for library-heavy code:
   dispatch's indirect jump; as a select it is only found wrong once that
   jump resolves (the generated state machine: 116 ms with selects, 107 ms
   with branches).
+- **One live value for a byte and its extension** (`combine.widenCompares`,
+  the `widencmp` pass, at the end of the last stage). The combiner
+  compares the narrow value (`x == 35` for `zext(x) == 35`), which saves
+  the extension when nothing else uses it. When something does, the byte
+  and its extension are both live from there on: QuickJS's
+  `switch (opcode = *pc++)`, with `opcode == OP_x` in a few of its arms,
+  loaded the opcode, extended it and stored both to the stack for every
+  bytecode. Where every use of a value other than its one zero-extension
+  is an equality or unsigned compare with a constant, or a wider
+  zero-extension, and the extension comes first, those use the extension
+  (bench.js at `-O2`: 448 to 423 ms; `fib(30)`: 83 to 78).
 - **Dispatch loops keep their back edges** (`loops.MAX_LATCHES`). Loop
   simplification gives a loop one latch, which the passes for counted
   loops need. A loop with more than eight back edges keeps them: it is a

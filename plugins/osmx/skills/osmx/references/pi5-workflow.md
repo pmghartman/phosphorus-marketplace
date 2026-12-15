@@ -17,7 +17,7 @@ O="-o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnown
 ```
 
 - OSMX → Debian: `timeout 8 ssh $O root@10.10.10.1 'vcmbox debian'`. The call times out (rc 124) because the board resets. Debian answers as `ryan@10.10.10.1` about 50 s later (`uname -r` shows `…rpi-2712`).
-- Debian → OSMX: a plain `sudo reboot`. OSMX answers as `root@10.10.10.1` about 55 s later (`uname -a` shows `osmx osmx 1.0.0 aarch64`).
+- Debian → OSMX: a plain `sudo reboot`. OSMX answers as `root@10.10.10.1` about 55 s later (`uname -a` shows `osmx osmx <OS_VERSION> aarch64`, the release in `abi/sys.bi`).
 - OSMX → OSMX: `vcmbox reboot`.
 - Root on OSMX takes mulab-02's key, from `/disk/etc/ssh/authorized_keys`.
 - sshd and vncd are svcd services of the boot archive (`tools/pi5/boot/etc/services`, added by `tools/build-arm64.sh`), not started by `/disk/etc/diskcheck.osh`: `svc restart sshd` brings sshd back, and nothing on `/disk` can keep it from starting.

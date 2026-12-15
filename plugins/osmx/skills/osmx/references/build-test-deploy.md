@@ -7,7 +7,7 @@ The Pi 5 is the main target ([Pi 5 workflow](pi5-workflow.md)). Every change als
 ## x86-64 build
 
 ```bash
-PATH=/path/to/bic/dir:$PATH NO_SYSROOT=1 OSMX_VERSION=1.0.0 ./tools/build.sh
+PATH=/path/to/bic/dir:$PATH NO_SYSROOT=1 OSMX_VERSION=OSMX-1.1.0 ./tools/build.sh
 ```
 
 - Flags: `NO_SYSROOT=1` skips the musl sysroot, `NO_BIC=1` skips the native `/bin/bic`, and `NO_OPM=1` skips opm packages. `INIT=smoke` builds a minimal kernel test image (it prints `smoke ok`).
@@ -19,7 +19,7 @@ PATH=/path/to/bic/dir:$PATH NO_SYSROOT=1 OSMX_VERSION=1.0.0 ./tools/build.sh
 
 ```bash
 python3 tools/drive.py -t 150 \
-  -e 'uname -a' -e 'expect: osmx osmx 1.0.0' \
+  -e 'uname -a' -e 'expect: osmx osmx' \
   -e 'ostest' -e 'expect: ok modular-exec' -e 'expect: ALL OSTEST PASSED' \
   -e 'rice --test' -e 'expect: RICE_TEST PASS' \
   -e 'desktop --test' -e 'expect: desktop: test frame ok'

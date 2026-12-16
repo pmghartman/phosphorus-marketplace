@@ -1,16 +1,16 @@
 # Phosphorus plugin
 
-The Claude skill for a Phosphorus mesh. Published from `plugin/` in the phosphorus repository on each release; edits here are replaced.
+This plugin contains the Claude skill for a Phosphorus mesh. Each release of Phosphorus publishes this plugin from `plugin/` in the phosphorus repository. The next release replaces all changes that you make to the files in this location.
 
-The marketplace also holds `bismuth`, the skill for the Bismuth language, published to `plugins/bismuth` by each bic release from ryan/bismuth (`tools/claude-skill/bismuth`). Install it with `/plugin install bismuth@phosphorus` in Claude Code, or as Bismuth from the same marketplace in claude.ai.
+The marketplace also contains `bismuth`, the skill for the Bismuth language. Each bic release from ryan/bismuth publishes this skill (`tools/claude-skill/bismuth`) to `plugins/bismuth`. To install this skill in Claude Code, use `/plugin install bismuth@phosphorus`. To install this skill in claude.ai, install Bismuth from the same marketplace.
 
 1. Add the marketplace and install the plugin:
-   - Claude Code: `/plugin marketplace add https://github.com/pmghartman/phosphorus-marketplace`, then `/plugin install phosphorus@phosphorus`. Turn on auto-update for the marketplace under `/plugin`, Marketplaces.
-   - claude.ai, Claude Desktop or Cowork: Customize, Plugins, Add marketplace: `https://github.com/pmghartman/phosphorus-marketplace`, then install Phosphorus.
-2. Add your mesh's connector, `https://<your mesh domain>/api/mcp` (your mesh's Settings › agents, `https://<your mesh domain>/settings/agents`, shows it):
+   - Claude Code: Use `/plugin marketplace add https://github.com/pmghartman/phosphorus-marketplace`. Then use `/plugin install phosphorus@phosphorus`. To turn on auto-update for the marketplace, use `/plugin` and go to Marketplaces.
+   - claude.ai, Claude Desktop or Cowork: Select Customize, Plugins, Add marketplace. Type `https://github.com/pmghartman/phosphorus-marketplace`. Then install Phosphorus.
+2. Add the connector of your mesh, `https://<your mesh domain>/api/mcp`. The page Settings › agents of your mesh (`https://<your mesh domain>/settings/agents`) shows this address.
    - Claude Code: `claude mcp add --transport http --scope user phosphorus https://<your mesh domain>/api/mcp`
-   - claude.ai, Claude Desktop or Cowork: Customize, Connectors, Add custom connector.
+   - claude.ai, Claude Desktop or Cowork: Select Customize, Connectors, Add custom connector.
 
-The connector signs in with your mesh user and password. What it may do follows your role.
+The connector signs in with your mesh user name and password. The permissions of the connector are the permissions of your role.
 
-In Claude Code the plugin also has a hook: before the first edit each session in a checkout whose `origin` is on your mesh's domain or `git.<domain>`, it fetches origin and stops the edit if the checkout is behind `origin/<default>` or its upstream, saying how to update. A later edit goes through.
+In Claude Code, the plugin also has a hook. The hook runs before the first edit of each session, in a checkout whose `origin` is on the domain of your mesh or on `git.<domain>`. The hook fetches origin. If the checkout is behind `origin/<default>` or behind its upstream, the hook stops the edit and shows how to update the checkout. The hook does not stop a later edit in the same session.

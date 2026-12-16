@@ -24,5 +24,5 @@ OSMX writes active settings and accounts under `osmx` directories while reading 
 | Config (`lib/config.bi`) | `/disk/osmx/config`, `/disk/osmium/config`, `/etc/osmx/config`, `/etc/osmium/config` | `/etc/osmx/config`, `/disk/osmx/config` |
 | Theme (`lib/theme.bi`) | `~/.config/osmx/theme.conf`, `~/.config/osmium/theme.conf`, `/disk/osmx/theme.conf`, `/disk/osmium/theme.conf`, `/etc/osmx/theme.conf`, `/etc/osmium/theme.conf` | `/etc/osmx/theme.conf`, `/disk/osmx/theme.conf`, `~/.config/osmx/theme.conf` |
 | Wi-Fi (`lib/wifi.bi`) | `/disk/osmx/wifi.conf`, `/disk/osmium/wifi.conf`, `/etc/osmx/wifi.conf`, `/etc/osmium/wifi.conf` | `/disk/osmx/wifi.conf`, `/etc/osmx/wifi.conf` |
-| Mesh (`packages/phosphorus`) | `/disk/osmx/phosphorus.conf`, `/disk/osmium/phosphorus.conf`, `/etc/osmx/phosphorus.conf`, `/etc/osmium/phosphorus.conf` | `/disk/osmx/phosphorus.conf`, `/etc/osmx/phosphorus.conf` |
+| Mesh (Phosphorus, installed by `packages/phosphorus`) | `/disk/phosphorus/.env`, `/disk/phosphorus/state` | `/disk/phosphorus`, `/disk/etc/services/phosphorus.svc`, `/disk/etc/services/phosphorus-update.svc` |
 | Version (`user/osupdate`) | `/etc/osmx/version`, `/etc/osmium/version` | Written by `tools/build.sh` into `initrd` & `esp/{osmx,osmium}/version` |

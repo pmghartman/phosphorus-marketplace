@@ -25,7 +25,7 @@ enabled no
 
 Manifests are read from `/etc/services/*.svc` (the boot archive's `etc/services/`) and `/disk/etc/services/*.svc` (the machine's own). The `svc` endpoint takes labels 1 list, 2 start, 3 stop, 4 restart, 5 status (its text includes `  exec    ...` and the state), and 6 reload. A service without `sandbox` runs in the global namespace 0, which every non-sandboxed process shares.
 
-Services on the Pi: `run` (tmpfs /run), `bus` (busd), `net` (netd), `usbinput`, `bootok` (confirms the trial boot), `overrides` (`osupdate apply --boot`), `update` (osupdate: the VM update channel, which exits on the Pi), `phosphorus` (the opm package; it currently fails on the Pi), and the machine's own `diskcheck` (runs `/disk/etc/diskcheck.osh` with osh, which starts sshd, vncd and tcpecho).
+Services on the Pi: `run` (tmpfs /run), `bus` (busd), `net` (netd), `usbinput`, `bootok` (confirms the trial boot), `overrides` (`osupdate apply --boot`), `update` (osupdate: the VM update channel, which exits on the Pi), `phosphorus` and `phosphorus-update` (the Phosphorus host and its update agent, written by `phos start` once `opm install phosphorus` and `phosphorus-install` installed it), and the machine's own `diskcheck` (runs `/disk/etc/diskcheck.osh` with osh, which starts sshd, vncd and tcpecho).
 
 ## Runtime Inspection & Isolation (`capctl`, `ns`)
 

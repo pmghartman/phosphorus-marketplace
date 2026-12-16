@@ -23,7 +23,7 @@ env KEY=VALUE
 enabled no
 ```
 
-Manifests are read from `/etc/services/*.svc` (the boot archive's `etc/services/`) and `/disk/etc/services/*.svc` (the machine's own). The `svc` endpoint takes labels 1 list, 2 start, 3 stop, 4 restart, 5 status (its text includes `  exec    …` and the state), and 6 reload. A service without `sandbox` runs in the global namespace 0, which every non-sandboxed process shares.
+Manifests are read from `/etc/services/*.svc` (the boot archive's `etc/services/`) and `/disk/etc/services/*.svc` (the machine's own). The `svc` endpoint takes labels 1 list, 2 start, 3 stop, 4 restart, 5 status (its text includes `  exec    ...` and the state), and 6 reload. A service without `sandbox` runs in the global namespace 0, which every non-sandboxed process shares.
 
 Services on the Pi: `run` (tmpfs /run), `bus` (busd), `net` (netd), `usbinput`, `bootok` (confirms the trial boot), `overrides` (`osupdate apply --boot`), `update` (osupdate: the VM update channel, which exits on the Pi), `phosphorus` (the opm package; it currently fails on the Pi), and the machine's own `diskcheck` (runs `/disk/etc/diskcheck.osh` with osh, which starts sshd, vncd and tcpecho).
 
@@ -43,12 +43,12 @@ Services on the Pi: `run` (tmpfs /run), `bus` (busd), `net` (netd), `usbinput`, 
 ## Network (`user/netd`, `lib/net.bi`, `user/net`)
 
 - netd owns the NIC (on the Pi, RP1's Cadence GEM, interrupt driven through MSI-X), DHCP, ARP and DNS, and serves `/net` (`cat /net/status`). Clients use `lib/netd.bi`; `netd.httpRequest(method, url, headers, body, room)` makes HTTP(S) requests, where `room` is the shared memory for the reply (default 512 KiB; init grants up to 32 MiB).
-- The Phosphorus mesh is WireGuard in `lib/net.bi`. `net join` writes `/disk/etc/mesh` and `net mesh` reloads it. `peer NAME PUBKEY MESH-IP ENDPOINT…` lines there add direct peers that bypass the hub; endpoints are learned as peers roam, and a peer is accepted only from its own mesh IP. `net join` keeps existing peer lines.
+- The Phosphorus mesh is WireGuard in `lib/net.bi`. `net join` writes `/disk/etc/mesh` and `net mesh` reloads it. `peer NAME PUBKEY MESH-IP ENDPOINT...` lines there add direct peers that bypass the hub; endpoints are learned as peers roam, and a peer is accepted only from its own mesh IP. `net join` keeps existing peer lines.
 - `net get|post URL` is the shell's HTTP client, and `ping` is available.
 
 ## Storage (`/disk`)
 
-`sqfsd` serves SqFS volumes (`OSMSQ002`) over AHCI, NVMe, virtio-blk, or the Pi's SD (`lib/sdhci.bi`, fenced to OSMX's own partition by trial.conf). Use `sqfs_test` to test it and `lsblk` to see the devices. A program persists state under `/disk/osmx/…`, falling back to `/disk/osmium/…`, and must call `os.sync()` after writes that need to survive a reset.
+`sqfsd` serves SqFS volumes (`OSMSQ002`) over AHCI, NVMe, virtio-blk, or the Pi's SD (`lib/sdhci.bi`, fenced to OSMX's own partition by trial.conf). Use `sqfs_test` to test it and `lsblk` to see the devices. A program persists state under `/disk/osmx/...`, falling back to `/disk/osmium/...`, and must call `os.sync()` after writes that need to survive a reset.
 
 ## Drivers, SHM, and Linux Ports
 

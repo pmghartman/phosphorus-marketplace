@@ -16,13 +16,13 @@ OSMX boots natively on the Pi 5 from the SD card. Debian on the same card is the
 O="-o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 ```
 
-- OSMX → Debian: `timeout 8 ssh $O root@10.10.10.1 'vcmbox debian'`. The call times out (rc 124) because the board resets. Debian answers as `ryan@10.10.10.1` about 50 s later (`uname -r` shows `…rpi-2712`).
-- Debian → OSMX: a plain `sudo reboot`. OSMX answers as `root@10.10.10.1` about 55 s later (`uname -a` shows `osmx osmx <OS_VERSION> aarch64`, the release in `abi/sys.bi`).
-- OSMX → OSMX: `vcmbox reboot`.
+- OSMX -> Debian: `timeout 8 ssh $O root@10.10.10.1 'vcmbox debian'`. The call times out (rc 124) because the board resets. Debian answers as `ryan@10.10.10.1` about 50 s later (`uname -r` shows `...rpi-2712`).
+- Debian -> OSMX: a plain `sudo reboot`. OSMX answers as `root@10.10.10.1` about 55 s later (`uname -a` shows `osmx osmx <OS_VERSION> aarch64`, the release in `abi/sys.bi`).
+- OSMX -> OSMX: `vcmbox reboot`.
 - Root on OSMX takes mulab-02's key, from `/disk/etc/ssh/authorized_keys`.
 - sshd and vncd are svcd services of the boot archive (`tools/pi5/boot/etc/services`, added by `tools/build-arm64.sh`), not started by `/disk/etc/diskcheck.osh`: `svc restart sshd` brings sshd back, and nothing on `/disk` can keep it from starting.
 
-## Building and installing a whole system (kernel, init, svcd, …)
+## Building and installing a whole system (kernel, init, svcd, ...)
 
 On mulab-02, in your clone:
 
@@ -81,10 +81,10 @@ Over `ssh $O root@10.10.10.1`:
 
 - `ostest`: ends in `ALL OSTEST PASSED`. It includes the AArch64 vector-register check: kernel code that touches q10..q31 makes it fail.
 - `sqfs_test` (`SQFS_TEST PASS`), `bench`, `svc` (the services and their state), `ps`, `cat /net/status`, `lsblk`, `users`.
-- `bench` numbers in December 2026, for comparison: vdso_clk 26 ns, null syscall ~124 ns, syscall ~163 ns, IPC round trip ~487 ns, stat ~1.8 µs, read ~1.45 µs, pipe ~3.8 µs, spawn 1.6–2.2 ms (noisy), fs_small 24–31 µs, fs_seqr ~6.2 µs/op (552 MiB/s), fs_meta ~4.8 µs. Run it two or three times; report the median and the spread.
+- `bench` numbers in December 2026, for comparison: vdso_clk 26 ns, null syscall ~124 ns, syscall ~163 ns, IPC round trip ~487 ns, stat ~1.8 us, read ~1.45 us, pipe ~3.8 us, spawn 1.6-2.2 ms (noisy), fs_small 24-31 us, fs_seqr ~6.2 us/op (552 MiB/s), fs_meta ~4.8 us. Run it two or three times; report the median and the spread.
 
 ## Mesh link and logins
 
 - `net join` puts OSMX on the Phosphorus mesh (WireGuard, `lib/net.bi`) as `osmx-pi5`. Its config is `/disk/etc/mesh`, and its `private` line is a key: never read it. `net mesh` reloads the config.
-- A `peer NAME PUBKEY MESH-IP ENDPOINT…` line in `/disk/etc/mesh` adds a direct WireGuard peer that bypasses the hub. mulab-02 has one over the cable (mesh ping about 0.3 ms instead of 64 ms). Only public keys go in these lines.
+- A `peer NAME PUBKEY MESH-IP ENDPOINT...` line in `/disk/etc/mesh` adds a direct WireGuard peer that bypasses the hub. mulab-02 has one over the cable (mesh ping about 0.3 ms instead of 64 ms). Only public keys go in these lines.
 - Accounts: `users add NAME -a -n "Full Name"` prompts for the password. Never pass `-p` in a command that is logged, and never type a password for the user. sshd accepts passwords only for admin accounts, and keys from `/disk/etc/ssh/authorized_keys`. Accounts persist in `/disk/osmx/users`, falling back to `/disk/osmium/users`.

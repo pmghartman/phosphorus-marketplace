@@ -15,7 +15,7 @@ OSMX is a capability microkernel written in Bismuth (`.bi`, compiled by `bic`) w
 | `mulab-02` | Builds (bic, LLVM tools), runs the x86-64 QEMU suite, serves builds to the Pi over HTTP. Cabled directly to the Pi: mulab-02 is `10.10.10.2`, the Pi (OSMX or Debian) `10.10.10.1`. |
 | `mulab-01` | The live x86-64 VM (`osmiumd`) and the long-lived checkout `~/work/osmium-dev`. Leave that checkout's branch alone unless the work is there. |
 
-Work in a clone of your own on mulab-02 (`git clone https://philab.io/ryan/osmx.git`), with a bic built from ryan/bismuth beside it. Run long builds detached (`setsid … &`) and poll: a `terminal_run` call ends at 60 s.
+Work in a clone of your own on mulab-02 (`git clone https://philab.io/ryan/osmx.git`), with a bic built from ryan/bismuth beside it. Run long builds detached (`setsid ... &`) and poll: a `terminal_run` call ends at 60 s.
 
 ## Rules
 
@@ -34,7 +34,7 @@ Work in a clone of your own on mulab-02 (`git clone https://philab.io/ryan/osmx.
 
 1. Branch from main in your clone on mulab-02.
 2. Type-check as you go: `bic check --target uefi --arch arm64 -I . <file>` (kernel: `-I . -I kernel kernel/arm64/main.bi`).
-3. Build for the Pi and try it there ([Pi 5 workflow](references/pi5-workflow.md)). A change to one userland program needs no reboot: `osupdate install NAME http://…` on the Pi. A kernel, init or svcd change goes through a trial boot.
+3. Build for the Pi and try it there ([Pi 5 workflow](references/pi5-workflow.md)). A change to one userland program needs no reboot: `osupdate install NAME http://...` on the Pi. A kernel, init or svcd change goes through a trial boot.
 4. Before the ticket: on the Pi, `ostest` (ALL OSTEST PASSED) and `bench` against the last numbers; on mulab-02, the x86-64 suite (ALL OSTEST PASSED, RICE_TEST PASS, desktop test frame ok) ([build, test and deploy](references/build-test-deploy.md)).
 5. Push, open the ticket with what changed and the measured results, merge, and leave the Pi running the merged build.
 

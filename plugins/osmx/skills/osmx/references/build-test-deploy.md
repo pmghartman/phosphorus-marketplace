@@ -2,7 +2,7 @@
 
 The Pi 5 is the main target ([Pi 5 workflow](pi5-workflow.md)). Every change also has to pass the x86-64 suite in QEMU, which runs on mulab-02. The live x86-64 VM (`osmiumd`) runs on mulab-01.
 
-`terminal_run` calls end at 60 s: start builds and suites with `setsid … > log 2>&1 < /dev/null &`, then poll the log.
+`terminal_run` calls end at 60 s: start builds and suites with `setsid ... > log 2>&1 < /dev/null &`, then poll the log.
 
 ## x86-64 build
 

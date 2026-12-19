@@ -19,11 +19,14 @@ cpu -1                # -1 = any, or 0..ncpus-1
 memlimit 64           # MiB frame cap (0 = uncapped)
 sandbox yes           # optional ns options: sandbox, root, bind, tmp, hide
 log console           # default /var/log/<name>.log
+keep yes              # logkeep also keeps it on /disk/var/log/boot (prev: the boot before)
 env KEY=VALUE
 enabled no
 ```
 
 Manifests are read from `/etc/services/*.svc` (the boot archive's `etc/services/`) and `/disk/etc/services/*.svc` (the machine's own). The `svc` endpoint takes labels 1 list, 2 start, 3 stop, 4 restart, 5 status (its text includes `  exec    ...` and the state), and 6 reload. A service without `sandbox` runs in the global namespace 0, which every non-sandboxed process shares.
+
+`/var/log` is init's ramfs: a reboot clears it. `logkeep` (`etc/services/logkeep.svc`) appends the kernel's log (klog's 64 KiB kept ring, read with a trace capability: `s.klogRead`, SYS_TRACE `TRACE_KLOG`) and every `keep yes` service's log (net) to `/disk/var/log/boot/<name>.log` every 2 s, each line stamped `YYYY-MM-DD HH:MM:SS +secs.ms`; a new boot moves them to `/disk/var/log/prev/`, a file past 2 MiB to `.log.1`. After a hang: `svc log kernel 200 --prev`, `svc log net 200 --prev`.
 
 Services on the Pi: `run` (tmpfs /run), `bus` (busd), `net` (netd), `usbinput`, `bootok` (confirms the trial boot), `overrides` (`osupdate apply --boot`), `update` (osupdate: the VM update channel, which exits on the Pi), `phosphorus` and `phosphorus-update` (the Phosphorus host and its update agent, written by `phos start` once `opm install phosphorus` and `phosphorus-install` installed it), and the machine's own `diskcheck` (runs `/disk/etc/diskcheck.osh` with osh, which starts sshd, vncd and tcpecho).
 

@@ -10,14 +10,14 @@
       "source": "./plugins/phosphorus"
     },
     {
-      "name": "osmx",
-      "description": "OSMX, the Bismuth capability microkernel and its modular userland: build, test, benchmark and deploy it on a Raspberry Pi 5 and x86-64. Updated with every change to the skill.",
-      "source": "./plugins/osmx"
-    },
-    {
       "name": "bismuth",
       "description": "The Bismuth language (.bi files) and its compiler bic: write, read and debug Bismuth. Updated with every bic release.",
       "source": "./plugins/bismuth"
+    },
+    {
+      "name": "osmx",
+      "description": "OSMX, the Bismuth capability microkernel and its modular userland: build, test, benchmark and deploy it on a Raspberry Pi 5 and x86-64. Updated with every change to the skill.",
+      "source": "./plugins/osmx"
     }
   ]
 }

@@ -1,9 +1,9 @@
 {
-  "description": "Fetch origin and stop the first edit in a mesh repository (origin on the mesh's domain or git.<domain>) whose checkout is behind; at a stop, send a session with a pushed branch not yet merged on to its pull request and the merge.",
+  "description": "Fetch origin (at most every 10 minutes) and stop an edit, commit or push in a mesh repository (origin on the mesh's domain or git.<domain>) whose checkout is behind; at a stop, send a session with a pushed branch not yet merged on to its pull request and the merge.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
         "hooks": [
           {
             "type": "command",

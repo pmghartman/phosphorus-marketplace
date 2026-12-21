@@ -1,18 +1,28 @@
 #!/usr/bin/env bash
-# PreToolUse on edits: once per session and repository whose origin is the mesh's (mesh-origin.sh),
-# fetch and stop the edit (exit 2, reason to Claude) if the checkout is behind.
+# PreToolUse on edits, and on shell commands that commit or push: in a repository whose origin is the
+# mesh's (mesh-origin.sh), fetch at most every 10 minutes per session and checkout, and stop the call
+# (exit 2, reason to Claude) if the checkout is behind, so main moving mid-session is caught too.
 in=$(cat)
 field() { printf '%s' "$in" | sed -nE 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'; }
 
-path=$(field file_path); [ -n "$path" ] || path=$(field notebook_path); [ -n "$path" ] || path=$(field cwd)
+cmd=$(field command)
+if [ -n "$cmd" ]; then
+  # a shell command counts only when it commits or pushes; edits made through it land in a commit
+  printf '%s' "$cmd" | grep -Eq '(^|[;&|( ])git( +-C +[^ ]+)? +(commit|push)( |$|;|&)' || exit 0
+  path=$(printf '%s' "$cmd" | sed -nE 's/.*git +-C +("([^"]+)"|([^ ;&]+)).*/\2\3/p' | head -1)
+  [ -n "$path" ] || path=$(printf '%s' "$cmd" | sed -nE 's/^ *cd +("([^"]+)"|([^ ;&]+)).*/\2\3/p')
+  [ -n "$path" ] || path=$(field cwd)
+else
+  path=$(field file_path); [ -n "$path" ] || path=$(field notebook_path); [ -n "$path" ] || path=$(field cwd)
+fi
 [ -n "$path" ] || exit 0
 dir=$path; while [ -n "$dir" ] && [ ! -d "$dir" ]; do dir=$(dirname "$dir"); done
 top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 
-# once per session and checkout; a later edit goes through even if still behind
+# at most every 10 minutes per session and checkout; within that a call goes through even if behind
 session=$(field session_id | tr -cd 'A-Za-z0-9_-')
 mark="${TMPDIR:-/tmp}/phos-fetched-${session:-none}-$(printf '%s' "$top" | cksum | cut -d' ' -f1)"
-[ -e "$mark" ] && exit 0
+[ -e "$mark" ] && [ -z "$(find "$mark" -mmin +10 2>/dev/null)" ] && exit 0
 
 . "$(dirname "$0")/mesh-origin.sh"
 mesh_origin "$top" || exit 0
@@ -39,5 +49,5 @@ else
   fix="git merge $base (resolve, run the checks)"
   [ -n "$up" ] && case "$msg" in *" $up +"*) [ "$up" != "$base" ] && fix="git merge $up, then $fix" ;; esac
 fi
-echo "$top ($branch) is behind after a fetch just now:$msg commits. Update it before editing: $fix; a new branch starts from $base instead. Then retry the edit; this check doesn't stop it again this session." >&2
+echo "$top ($branch) is behind after a fetch just now:$msg commits. Update it before going on: $fix; a new branch starts from $base instead. Then retry; this check doesn't stop it again for 10 minutes." >&2
 exit 2

@@ -7,13 +7,13 @@ Publish, change, remove or check a web service, call a service's API, and start 
 The services are at `https://<domain>/services` (one at `/services/<host>/<name>`; game servers are there too). Each host detects web servers listening on it and lists them for an admin to publish (discovered services, first in the store at `/services/new`). Publishing stores the port as the host's record in the mesh store, behind the phosphorus login. Removed records stay removed. Pages for services installed from the store are managed with `stacks` and `stack_control` instead of `service_edit`. With a domain and certificate (Settings › domain and DNS, `/settings/domain`) a service gets `<name>.<domain>`, or a path if another host already uses that name. Check `services` first.
 
 - Read first, in parallel: `services`, `host_config` on the host.
-- Publish or change: `service_edit` `host`, `name` (lowercase, digits, -), `port`, `public`; the scheme is sniffed. `dry_run: true` first, show the diff, then apply once the user agrees. `public: true` puts it on the internet; only when asked. Either way the proxy tells the service who is signed in (below, Who is signed in).
+- Publish or change: `service_edit` `host`, `name` (lowercase, digits, -), `port`, `public`; the scheme is sniffed. `dry_run: true` first, show the diff, then apply once the user agrees. `public: true` puts it on the internet; only when asked. Either way the proxy tells the service who is signed in (below, Sign-in).
 - Remove: `service_edit` `remove: true`, dry run first.
 - Verify: `services` `host` `name` until it listens and is published, then the URL from `services`.
 - Game: `games` `action: list` to find it, `game_control` `action: start` or `stop`, then `games` `action: log` if it doesn't come up.
 - API: `service_request` `service`, `path`, `method`, `body`; `headers` for the service's own token only when the user gave one.
 
-## Who is signed in
+## Sign-in
 
 A service that needs to know who is using it reads the proxy's signed identity; it never asks for a name or password of its own.
 

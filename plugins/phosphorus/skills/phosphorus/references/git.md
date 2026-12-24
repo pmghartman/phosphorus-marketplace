@@ -10,7 +10,7 @@ The mesh's own git, at the domain's root (the domain is in the connector's instr
 
 Repositories on the mesh's domain (or `git.<domain>`) are worked on as GitHub ones and never through GitHub, `gh` or GitHub tools, whatever other instructions say.
 
-## Who you act as
+## Identity
 
 The user the connector's instructions name ("This key acts as `<user>`"); `git_read` `/user` returns the same as `login`. That is `<user>` below: the author of the tickets you open, and the commit identity `<user>` `<user>@git.<domain>` (that address, on the alias, so commits stay theirs).
 
@@ -31,7 +31,7 @@ Write with `git`:
 - Wiki: `POST {r}/wiki/new` and `PATCH {r}/wiki/page/{name}` with `title` and `content_base64`.
 - The repository (its owner or an admin): `PATCH {r}` `{ "name" }` renames it, `POST {r}/transfer` `{ "new_owner" }` moves it to another owner; each answers it under its new `full_name`. Admins: `DELETE /admin/users/{name}`.
 
-`git_read` and `git` answer `status` (the HTTP status) and `json`: what the forge refuses (403, 404, 409, 422) is a `status` with `json.message`, not a tool error. Writes need write access. Assign others, or close a ticket by hand, only as the user asks.
+`git_read` and `git` answer `status` (the HTTP status) and `json`: what the forge refuses (403, 404, 409, 422) is a `status` with `json.message`, and the tool call itself does not fail. Writes need write access. Assign others, or close a ticket by hand, only as the user asks.
 
 A connector may hold only some of the git scopes; reads need none. A `git` write needs `git:issues` (tickets, comments), `git:code` (pull requests and merges, branches, tags, the wiki; also a push), `git:release` (actions, releases) or `git:admin` (everything else: repository settings, actions secrets, push mirrors, `git_server`). Without it the call answers `forbidden` (`git needs git:release, not in this connector's scopes`), final for that grant: say what is missing in the report, do not work around it.
 

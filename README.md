@@ -13,4 +13,7 @@ The marketplace also contains `bismuth`, the skill for the Bismuth language. Eac
 
 The connector signs in with your mesh user name and password. The permissions of the connector are the permissions of your role.
 
-In Claude Code, the plugin also has a hook. The hook runs before the first edit of each session, in a checkout whose `origin` is on the domain of your mesh or on `git.<domain>`. The hook fetches origin. If the checkout is behind `origin/<default>` or behind its upstream, the hook stops the edit and shows how to update the checkout. The hook does not stop a later edit in the same session.
+In Claude Code, the plugin also has two hooks. They run in a checkout whose `origin` is on the domain of your mesh or on `git.<domain>`.
+
+- The first hook runs before each edit, and before each shell command that contains `git commit` or `git push`. It fetches origin at most every 10 minutes for each session and checkout. After a fetch, if the checkout is behind `origin/<default>` or behind its upstream, the hook stops the call and shows how to update the checkout. It then does not stop another call in that checkout for 10 minutes.
+- The second hook runs when Claude stops. If the branch is pushed and has commits that are not in the default branch, the hook tells Claude to open the ticket and to ask you about the merge. It does this one time for each pushed commit at the tip of the branch. It does nothing if Claude already asked in that turn.

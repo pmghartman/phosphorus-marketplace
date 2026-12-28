@@ -220,19 +220,20 @@ in place with two masks and two rotates and 64 with a call of a helper,
 which V8 inlines where it is hot.
 `StackAlloc` is its argument's bytes of the function's own stack frame,
 16-byte aligned, that last until the function returns: C's `alloca`
-(`core.stackAlloc(n)`, which `bic c2bi` writes for it). On x86-64 Linux
-and x86-64 OSMX the backend moves the stack pointer down for it (OSMX,
-whose calls to C follow the Microsoft x64 convention, needs no stack
-probes: any page of a program's stack area faults in, and nothing there
+(`core.stackAlloc(n)`, which `bic c2bi` writes for it). On Linux and
+OSMX, x86-64 and arm64, the backend moves the stack pointer down for it
+(x86-64 OSMX, whose calls to C follow the Microsoft x64 convention, needs
+no stack probes: any page of a program's stack area faults in, and nothing there
 reads unwind tables); such a function keeps a
-frame pointer, addresses its slots from it and restores the stack pointer
+frame pointer, addresses its slots from it (in the debug information
+too) and restores the stack pointer
 from it on return, while the arguments its calls pass on the stack stay
 at the foot of the stack, below the memory handed out. The function is
 never inlined and its self-calls stay calls, so the memory is released
 where the source says. It cannot hold a value aligned to more than 16
 bytes (the frame would be realigned to an unknown distance from the frame
 pointer): the backend stops with an error. On the other targets
-(arm64, Windows, macOS x86-64, WebAssembly, UEFI) the lowering calls the heap
+(Windows, macOS, WebAssembly, UEFI) the lowering calls the heap
 allocator instead and the memory is never freed, as `alloca` was
 everywhere before; the interpreter does the same. QuickJS allocates each
 call frame of its interpreter with `alloca`: with a heap allocation that
@@ -451,6 +452,19 @@ Passes that library-heavy code depends on:
   is an equality or unsigned compare with a constant, or a wider
   zero-extension, and the extension comes first, those use the extension
   (bench.js at `-O2`: 448 to 423 ms; `fib(30)`: 83 to 78).
+- **A string and a short literal** (`combine.compareBytes`,
+  `gvn.equalConsts`). `memcmp(p, q, n) == 0` for a constant `n` of up to 16
+  bytes is one or two loads a side, which may overlap, and the literal's
+  are constants. `s == "GET"` compares lengths first, so in the blocks
+  where they are equal GVN puts the constant for the length: a value that
+  a branch found equal to a constant is that constant in what the branch
+  leads to. A match on seven method names takes 118 ms where it took 169,
+  header names 97 for 153, `split(",")` 58 for 71.
+- **Undefined bytes are zeros** (`combine.combineUndef`). SROA puts a `T?`
+  together from its flag and the padding after it, all shifts and masks of
+  undefined values; an integer operation on one takes it as 0, and
+  `(a | c1) & c2` moves the mask in, so the flag is the constant again and
+  the branch on it folds.
 - **Dispatch loops keep their back edges** (`loops.MAX_LATCHES`). Loop
   simplification gives a loop one latch, which the passes for counted
   loops need. A loop with more than eight back edges keeps them: it is a
